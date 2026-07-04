@@ -492,7 +492,10 @@ def launch(
     if headless_frames > 0:
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
+    from .. import fast
+
     lut = load_lut()
+    fast.warmup(lut)  # compile the numba kernels up front (no first-step stall)
     if random_spec is not None:
         grid = random_grid(
             random_spec["shape"], random_spec.get("weights"), random_spec.get("seed")

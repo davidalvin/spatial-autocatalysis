@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import events
+from . import events, fast
 from .lut import RADIX, load_lut
 from .states import N_STATES
 
@@ -65,6 +65,7 @@ class World:
         lut: np.ndarray | None = None,
         origin: tuple[int, int] = (0, 0),
         margin: int = 8,
+        use_numba: bool | None = None,
     ):
         self.lut = load_lut() if lut is None else lut
         self.grid = np.ascontiguousarray(grid, dtype=np.uint8)
@@ -73,15 +74,21 @@ class World:
         self.tick = 0
         self.prev = self.grid.copy()
         self.event = np.zeros_like(self.grid)
+        # fast path: compiled double-buffered stepper (bit-identical to the numpy path)
+        self.use_numba = fast.HAVE_NUMBA if use_numba is None else use_numba
+        self._scratch = np.zeros_like(self.grid) if self.use_numba else None
 
     # --- construction helpers ---
     @classmethod
-    def from_pattern(cls, grid: np.ndarray, lut=None, margin: int = 16) -> "World":
+    def from_pattern(
+        cls, grid: np.ndarray, lut=None, margin: int = 16, use_numba: bool | None = None
+    ) -> "World":
         """Wrap a pattern grid in a padded world (ground border of ``margin`` cells)."""
         h, w = grid.shape
         big = np.zeros((h + 2 * margin, w + 2 * margin), dtype=np.uint8)
         big[margin : margin + h, margin : margin + w] = grid
-        return cls(big, lut=lut, origin=(-margin, -margin), margin=margin)
+        return cls(big, lut=lut, origin=(-margin, -margin), margin=margin,
+                   use_numba=use_numba)
 
     # --- geometry ---
     def active_bbox(self) -> BBox:
@@ -108,6 +115,9 @@ class World:
             self.grid = np.pad(self.grid, ((pt, pb), (pl, pr)))
             self.prev = np.pad(self.prev, ((pt, pb), (pl, pr)))
             self.event = np.pad(self.event, ((pt, pb), (pl, pr)))
+            if self._scratch is not None:
+                # scratch must track shape; contents are rewritten every tick, borders 0
+                self._scratch = np.zeros_like(self.grid)
             self.origin[0] -= pl
             self.origin[1] -= pt
 
@@ -134,21 +144,47 @@ class World:
         nxt = self.lut[idx]
         return slice(y0, y1), slice(x0, x1), nxt
 
+    def _numba_run(self, n: int) -> None:
+        """Advance ``n`` ticks via the compiled stepper, growing between sub-batches so
+        the active region never reaches the grid border."""
+        remaining = n
+        parallel = fast.should_parallel(self.grid.shape)
+        while remaining > 0:
+            self._grow_if_needed()
+            # active is >= margin cells from the edge; safe to run margin-1 ticks
+            b = min(remaining, max(1, self.margin - 1))
+            res = fast.run(self.grid, self._scratch, self.lut, b, parallel)
+            if res == 1:
+                self.grid, self._scratch = self._scratch, self.grid
+            self.tick += b
+            remaining -= b
+
     def step(self, record_events: bool = True) -> None:
-        self._grow_if_needed()
-        ys, xs, nxt = self._step_window()
-        prev_block = self.grid[ys, xs].copy()
-        # write next states back
-        self.prev = self.grid.copy()
-        self.grid[ys, xs] = nxt
-        if record_events:
-            self.event[:] = 0
-            self.event[ys, xs] = events.classify(prev_block, nxt)
+        self._grow_if_needed()  # grow first so prev matches the post-grow shape
+        prev = self.grid.copy() if record_events else None
+        if self.use_numba:
+            res = fast.run(
+                self.grid, self._scratch, self.lut, 1,
+                fast.should_parallel(self.grid.shape),
+            )
+            if res == 1:
+                self.grid, self._scratch = self._scratch, self.grid
+        else:
+            ys, xs, nxt = self._step_window()
+            self.grid[ys, xs] = nxt
         self.tick += 1
+        if record_events:
+            self.prev = prev
+            self.event = events.classify(prev, self.grid)
 
     def run(self, n: int, record_events: bool = False) -> None:
-        for _ in range(n):
-            self.step(record_events=record_events)
+        if n <= 0:
+            return
+        if self.use_numba and not record_events:
+            self._numba_run(n)
+        else:
+            for _ in range(n):
+                self.step(record_events=record_events)
 
     def trimmed(self) -> np.ndarray:
         """Return the grid cropped to its active bounding box (for comparison/export)."""

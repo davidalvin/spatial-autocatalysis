@@ -13,9 +13,11 @@ self-replicator with ~24,866 live cells and period **221,693**.
 The JvN29 rule is a faithful port of Golly's `gollybase/jvnalgo.cpp` (see
 `reference/jvnalgo.cpp`). **Golly is the oracle**: our engine has been verified
 bit-for-bit identical to Golly's `bgolly -a JvN` output on the reference pattern at
-generations 100, 1,000, and 10,000 (see `tests/test_golly_parity.py`). A scalar and a
-vectorized implementation of the rule are cross-checked against each other over the full
-29⁵ input domain.
+generations 100, 1,000, 10,000 and 50,000 (see `tests/test_golly_parity.py`). A scalar and
+a vectorized implementation of the rule are cross-checked against each other over the full
+29⁵ input domain, and the numba fast path is checked bit-for-bit against the numpy
+reference path (`tests/test_fast.py`) — so all three implementations agree, and agree with
+Golly.
 
 ## Architecture
 
@@ -27,9 +29,17 @@ vectorized implementation of the rule are cross-checked against each other over 
 - **LUT** (`lut.py`) — a flat `32⁵` (~32 MB) `uint8` transition table, base-32 indexed
   as `(C,N,E,S,W)`. The 32-wide radix is a clean bit-shift index that ports unchanged to
   a future GPU (WGSL) kernel. Cached to `assets/jvn29_lut.bin`.
-- **World** (`world.py`) — a dense `uint8` grid with a windowed stepper that evaluates
-  only the active bounding box (padded by 1) via the LUT gather, auto-growing the grid as
-  the pattern moves. Tracks a per-tick event grid.
+- **World** (`world.py`) — a dense `uint8` grid that auto-grows as the pattern moves and
+  tracks a per-tick event grid. Two interchangeable steppers, both driving the same
+  validated LUT: a numpy reference path, and a **numba fast path** (`fast.py`) that runs
+  the LUT gather in a compiled, allocation-free, double-buffered loop (~9–10x faster). The
+  numba path is used automatically when numba is installed; it is bit-for-bit identical to
+  the numpy path (and to Golly).
+- **Fast stepper** (`fast.py`) — the compiled hot loop. Uses the LUT gather rather than
+  computing the rule arithmetically (the LUT's working set stays cache-resident, and the
+  rule's data-dependent branches don't vectorise), which measured ~5x faster than numpy
+  and ~10x faster than an arithmetic kernel. Serial: per-tick thread-launch overhead made
+  the parallel kernel slower, so multi-core is deferred (needs temporal blocking).
 - **Viewer** (`viewer/`) — a pygame app with pan/zoom, play/pause/step, ticks-per-frame
   (1–10,000), semantic/raw palettes, an event-flow overlay, and a hover inspector.
 
@@ -163,5 +173,14 @@ bgolly -m 1000 -a JvN -o assets/snapshots/golly_reference/gen1000.rle \
 
 ## Status / roadmap
 
-v0.1 is CPU-first and correct. Known next steps: `numba` acceleration for full-period
-(221k-tick) runs, then a GPU port reusing the same LUT + neighbor-index scheme.
+v0.1 is CPU-first and correct. The numba fast path (~9–10x) lands a full 221k-period
+replicator run in a couple of minutes. Further speedups, in rough order:
+
+- **Active-cell / dirty-region tracking** — the replicator is mostly static tape with a
+  moving construction front, so processing only changing cells could add another 5–50x for
+  sparse patterns (little benefit for dense soups + mutation).
+- **Multi-core** — needs temporal blocking / ghost zones to amortise the per-tick
+  thread-launch cost; naive per-tick parallelism was slower.
+- **GPU** — the LUT + neighbor-index scheme ports unchanged to a WGSL/CUDA kernel for
+  100–1000x on large grids.
+- **Hashlife** — for the periodic replicator only (useless with injection/mutation).
