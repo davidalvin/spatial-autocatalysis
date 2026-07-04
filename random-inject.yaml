@@ -1,0 +1,54 @@
+# JvN Visual Lab world config.  Run with:  jvnlab run world.yaml
+
+world:
+  width: 200
+  height: 200
+init:
+  # mode: 'random' (soup) or 'selfrep' (the known self-replicator pattern)
+  mode: random
+  seed: null              # int for reproducibility, or null
+  pattern: null           # selfrep mode: path to an RLE, or null = bundled replicator
+  # random mode: fraction of null/ground (state 0); the rest is split flatly
+  # over the 28 non-ground states.  Ignored if 'weights' is set below.
+  null_probability: 0.999
+  # weights: optional explicit soup distribution {state: relative_weight}.
+  #   Overrides null_probability.  States not listed get weight 0.
+  weights: null
+
+injection:
+  enabled: true
+  edge: left              # left | right | top | bottom
+  period: 0              # inject a pulse every N ticks (pulse it; don't hold)
+  # states to inject: each pulse draws a random cell from the states set to true
+  # (equal probability).  Set exactly one true for a fixed injector.  You can also
+  # give a number instead of true/false to weight it.
+  states:
+    0: true    # ground
+    1: true    # construct-1
+    2: false   # construct-2
+    3: false    # construct-3
+    4: false    # construct-4
+    5: false    # construct-5
+    6: false    # construct-6
+    7: false    # construct-7
+    8: false    # construct-8
+    9: true     # ordinary-E
+    10: true    # ordinary-N
+    11: true    # ordinary-W
+    12: true    # ordinary-S
+    13: true    # ordinary-E*
+    14: true    # ordinary-N*
+    15: true    # ordinary-W*
+    16: true    # ordinary-S*
+    17: false   # special-E
+    18: false   # special-N
+    19: false   # special-W
+    20: false   # special-S
+    21: false   # special-E*
+    22: false   # special-N*
+    23: false   # special-W*
+    24: false   # special-S*
+    25: true   # confluent
+    26: false   # confluent+
+    27: false   # confluent*
+    28: false   # confluent*+

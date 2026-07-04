@@ -10,6 +10,7 @@ Controls:
     i            toggle edge injector (pump a state in from an edge)
     k            cycle injected state (inward special/ordinary, then others)
     9 / 0        injector period down / up (pulse every N ticks)
+    m            toggle random mutation (shake the system up)
     p            cycle palette (semantic / raw)
     e            toggle event-overlay view
     l            toggle legend
@@ -71,6 +72,8 @@ class Viewer:
         inject_period: int = 3,
         inject_pool: list[int] | None = None,
         inject_weights: list[float] | None = None,
+        mutation_rate: float = 0.0,
+        mutation_pool: list[int] | None = None,
     ):
         import pygame
 
@@ -94,6 +97,13 @@ class Viewer:
             self.inject_weights = wv / wv.sum()
         self._inject_cells = None
         self._inject_rng = np.random.default_rng()
+        # random mutation: flip each cell to a random state with this per-tick probability
+        self.mutation_rate = mutation_rate
+        self.mutation_on = mutation_rate > 0
+        self.mutation_pool = np.array(
+            mutation_pool if mutation_pool else list(range(29)), dtype=np.uint8
+        )
+        self._mut_rng = np.random.default_rng()
         self.width = width
         self.height = height
         self.palette_name = "semantic"
@@ -156,12 +166,30 @@ class Viewer:
         else:
             g[yi, xi] = self.inject_state
 
+    def _mutate(self) -> None:
+        """Flip cells to a random state with probability ``mutation_rate`` each tick,
+        within the active bounding box so it shakes existing structure rather than
+        seeding noise across the empty plane."""
+        if not (self.mutation_on and self.mutation_rate > 0):
+            return
+        bb = self.world.active_bbox()
+        if bb.empty:
+            return
+        # mutate strictly within the current active box: flips existing structure without
+        # seeding isolated noise in the empty margin (which would grow the grid forever).
+        sub = self.world.grid[bb.y0 : bb.y1 + 1, bb.x0 : bb.x1 + 1]  # view
+        mask = self._mut_rng.random(sub.shape) < self.mutation_rate
+        k = int(mask.sum())
+        if k:
+            sub[mask] = self._mut_rng.choice(self.mutation_pool, size=k)
+
     def _advance(self, n: int) -> None:
-        """Advance n ticks, pumping the edge every ``inject_period`` ticks and recording
-        events only on the final tick (that's what the overlay displays)."""
+        """Advance n ticks: inject on period, mutate, then step; record events only on
+        the final tick (that's what the overlay displays)."""
         for i in range(n):
             if self.inject_on and self.world.tick % self.inject_period == 0:
                 self._inject()
+            self._mutate()
             self.world.step(record_events=(i == n - 1))
 
     # --- rendering ---
@@ -230,6 +258,8 @@ class Viewer:
             else:
                 what = f"{self.inject_state}:{NAMES.get(self.inject_state, '?')}"
             lines.append(f"inject {self.inject_edge} {what} /{self.inject_period}")
+        if self.mutation_on and self.mutation_rate > 0:
+            lines.append(f"mutate {self.mutation_rate:.1e}/cell/tick")
         pad = 6
         surfs = [self.big.render(t, True, (235, 235, 240)) for t in lines]
         bw = max(s.get_width() for s in surfs) + 2 * pad
@@ -384,6 +414,10 @@ class Viewer:
                 self.inject_period = max(1, self.inject_period - 1)
             elif ev.key == pg.K_0:
                 self.inject_period += 1
+            elif ev.key == pg.K_m:
+                if self.mutation_rate <= 0:
+                    self.mutation_rate = 0.001  # sensible default when toggled on live
+                self.mutation_on = not self.mutation_on
             elif ev.key == pg.K_l:
                 self.show_legend = not self.show_legend
             elif ev.key == pg.K_g:
@@ -443,6 +477,8 @@ def launch(
     inject_period: int = 3,
     inject_pool: list[int] | None = None,
     inject_weights: list[float] | None = None,
+    mutation_rate: float = 0.0,
+    mutation_pool: list[int] | None = None,
 ):
     """Launch the viewer.
 
@@ -468,6 +504,7 @@ def launch(
         world, grid, random_spec=random_spec,
         inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
         inject_pool=inject_pool, inject_weights=inject_weights,
+        mutation_rate=mutation_rate, mutation_pool=mutation_pool,
     )
 
     if headless_frames > 0:

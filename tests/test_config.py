@@ -61,6 +61,22 @@ injection: {enabled: true, edge: left, states: {9: 3, 13: 1}}
     assert kw["inject_weights"] == [3.0, 1.0]
 
 
+def test_mutation(tmp_path):
+    p = _write(tmp_path, """
+init: {mode: random}
+injection: {enabled: false}
+mutation: {rate: 0.001, states: [0, 9, 10, 11, 12]}
+""")
+    kw = config.load(p)
+    assert kw["mutation_rate"] == 0.001
+    assert kw["mutation_pool"] == [0, 9, 10, 11, 12]
+
+
+def test_mutation_absent_by_default(tmp_path):
+    p = _write(tmp_path, "init: {mode: random}\n")
+    assert "mutation_rate" not in config.load(p)
+
+
 def test_explicit_init_weights(tmp_path):
     p = _write(tmp_path, """
 init: {mode: random, weights: {0: 5, 9: 1, 25: 1}}

@@ -53,3 +53,12 @@ injection:
     26: false   # confluent+
     27: false   # confluent*
     28: false   # confluent*+
+
+mutation:
+  # Randomly flip cells to shake a stuck system out of a rut. 'rate' is the
+  # per-cell per-tick probability, so 0.001 ~= a given cell mutates once every
+  # ~1000 ticks. 0 disables it. Applied within the active region each tick.
+  rate: 0.001
+  # states: optional pool a mutated cell may become (default: all 29 states).
+  #   e.g. [0, 9, 10, 11, 12] to only ever mutate to ground or ordinary wires.
+  states: null

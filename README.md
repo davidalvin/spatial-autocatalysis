@@ -72,6 +72,10 @@ injection:
     10: true
     13: true
     # ... all 29 states are listed in the generated template, with names
+
+mutation:
+  rate: 0.001             # per-cell per-tick flip probability (~once/1000 ticks); 0 = off
+  # states: [0, 9, 10, 11, 12]   # optional pool a mutated cell may become (default: all 29)
 ```
 
 The generated template lists all 29 states with their names as comments, so you can flip
@@ -145,7 +149,8 @@ glyphs with `g`.
 | `+` / `-` | zoom in / out | drag / wheel | pan / zoom at cursor |
 | `n` | new random soup (random mode) | hover (paused) | inspect a cell |
 | `i` | toggle edge injector | `k` | cycle injected state |
-| `9` / `0` | injector period down / up | `esc` / `q` | quit |
+| `9` / `0` | injector period down / up | `m` | toggle random mutation |
+| `esc` / `q` | quit | | |
 
 ## Regenerating Golly references
 

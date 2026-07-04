@@ -134,6 +134,15 @@ def load(path: str) -> dict:
                 kwargs["inject_pool"] = states
                 uniform = all(w == ws[0] for w in ws)
                 kwargs["inject_weights"] = None if uniform else ws
+
+    mut = raw.get("mutation", {}) or {}
+    rate = float(mut.get("rate", 0.0))
+    if rate > 0:
+        if not (0.0 <= rate <= 1.0):
+            raise ValueError("mutation.rate must be between 0 and 1")
+        kwargs["mutation_rate"] = rate
+        parsed = _parse_state_set(mut.get("states"))
+        kwargs["mutation_pool"] = None if parsed is None else parsed[0]
     return kwargs
 
 
@@ -173,6 +182,17 @@ def template() -> str:
         on = "true" if 9 <= s <= 16 else "false"
         entry = f"{s}: {on}"
         lines.append(f"    {entry:<12}# {NAMES.get(s, '?')}")
+    lines += [
+        "",
+        "mutation:",
+        "  # Randomly flip cells to shake a stuck system out of a rut. 'rate' is the",
+        "  # per-cell per-tick probability, so 0.001 ~= a given cell mutates once every",
+        "  # ~1000 ticks. 0 disables it. Applied within the active region each tick.",
+        "  rate: 0.0",
+        "  # states: optional pool a mutated cell may become (default: all 29 states).",
+        "  #   e.g. [0, 9, 10, 11, 12] to only ever mutate to ground or ordinary wires.",
+        "  states: null",
+    ]
     return "\n".join(lines) + "\n"
 
 
