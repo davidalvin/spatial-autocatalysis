@@ -53,9 +53,10 @@ pytest                      # run the test suite (incl. Golly parity)
 
 ```bash
 jvnlab view --random                              # equiprobable over all 29 states
+jvnlab view --random --ground 0.9                 # 90% null (state 0); remaining 10%
+                                                  #   spread flatly over the 28 others
+jvnlab view --random --density 0.1                # same thing, stated as non-ground = 1-ground
 jvnlab view --random --width 300 --height 200     # grid size
-jvnlab view --random --density 0.1                # 10% non-ground, spread over the
-                                                  #   28 non-ground states, rest ground
 jvnlab view --random --weights "20,0,..,1,.."     # explicit 29 relative probabilities
 jvnlab view --random --seed 7                      # reproducible
 ```

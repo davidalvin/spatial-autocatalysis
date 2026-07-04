@@ -19,9 +19,12 @@ def _add_random_args(sp) -> None:
     sp.add_argument("--width", type=int, default=128, help="random grid width")
     sp.add_argument("--height", type=int, default=128, help="random grid height")
     sp.add_argument("--seed", type=int, default=None, help="random seed")
+    sp.add_argument("--ground", type=float, default=None,
+                    help="fraction of ground (state 0) cells; the rest is spread equally "
+                         "over the 28 non-ground states")
     sp.add_argument("--density", type=float, default=None,
-                    help="fraction of non-ground cells (spread equally over the 28 "
-                         "non-ground states); the rest is ground")
+                    help="fraction of non-ground cells (= 1 - ground); spread equally "
+                         "over the 28 non-ground states")
     sp.add_argument("--weights", type=str, default=None,
                     help=f"explicit comma-separated relative probabilities for all "
                          f"{N_STATES} states (0..28); overrides --density")
@@ -37,11 +40,18 @@ def _random_spec(args) -> dict | None:
         if len(parts) != N_STATES:
             raise SystemExit(f"--weights needs exactly {N_STATES} values, got {len(parts)}")
         weights = parts
-    elif args.density is not None:
-        d = args.density
-        if not (0.0 <= d <= 1.0):
-            raise SystemExit("--density must be between 0 and 1")
-        weights = [1.0 - d] + [d / (N_STATES - 1)] * (N_STATES - 1)
+    else:
+        # --ground sets the fraction of state 0; --density is its complement. Either way
+        # the remaining probability is split flatly across the 28 non-ground states.
+        ground = None
+        if args.ground is not None:
+            ground = args.ground
+        elif args.density is not None:
+            ground = 1.0 - args.density
+        if ground is not None:
+            if not (0.0 <= ground <= 1.0):
+                raise SystemExit("--ground/--density must be between 0 and 1")
+            weights = [ground] + [(1.0 - ground) / (N_STATES - 1)] * (N_STATES - 1)
     return {"shape": (args.height, args.width), "weights": weights, "seed": args.seed}
 
 
