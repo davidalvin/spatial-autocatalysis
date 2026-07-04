@@ -79,8 +79,9 @@ glyphs with `g`.
 | `[` / `]` | ticks-per-frame down / up | `l` | toggle legend |
 | `j` | jump +1000 ticks | `g` | toggle state glyphs |
 | `r` | reset | `f` | fit pattern to window |
-| `n` | new random soup (random mode) | drag / wheel | pan / zoom |
-| hover (paused) | inspect a cell | `esc`/`q` | quit |
+| `+` / `-` | zoom in / out | drag / wheel | pan / zoom at cursor |
+| `n` | new random soup (random mode) | hover (paused) | inspect a cell |
+| `esc` / `q` | quit | | |
 
 ## Regenerating Golly references
 

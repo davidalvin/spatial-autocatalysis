@@ -11,6 +11,7 @@ Controls:
     e            toggle event-overlay view
     l            toggle legend
     g            toggle state glyphs (arrows / digits / diamonds)
+    + / -        zoom in / out (keyboard)
     f            fit pattern to window
     mouse drag   pan
     wheel        zoom (at cursor)
@@ -263,6 +264,10 @@ class Viewer:
                 self.palette_name = "raw" if self.palette_name == "semantic" else "semantic"
             elif ev.key == pg.K_e:
                 self.event_mode = not self.event_mode
+            elif ev.key in (pg.K_EQUALS, pg.K_PLUS, pg.K_KP_PLUS):
+                self.camera.zoom_at(self.width / 2, self.height / 2, 1.25)
+            elif ev.key in (pg.K_MINUS, pg.K_KP_MINUS):
+                self.camera.zoom_at(self.width / 2, self.height / 2, 1 / 1.25)
             elif ev.key == pg.K_f:
                 bb = self.world.active_bbox()
                 ox, oy = self.world.origin
