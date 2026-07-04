@@ -3,6 +3,10 @@
 world:
   width: 200
   height: 120
+  # bounded: fixed-size world with a dead border (recommended). The grid never
+  # grows, so the sim stays a constant size and speed. Set false to let the world
+  # expand as the pattern spreads (needed for the self-replicator to run).
+  bounded: true
 
 init:
   # mode: 'random' (soup) or 'selfrep' (the known self-replicator pattern)

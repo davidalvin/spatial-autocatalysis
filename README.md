@@ -29,8 +29,11 @@ Golly.
 - **LUT** (`lut.py`) — a flat `32⁵` (~32 MB) `uint8` transition table, base-32 indexed
   as `(C,N,E,S,W)`. The 32-wide radix is a clean bit-shift index that ports unchanged to
   a future GPU (WGSL) kernel. Cached to `assets/jvn29_lut.bin`.
-- **World** (`world.py`) — a dense `uint8` grid that auto-grows as the pattern moves and
-  tracks a per-tick event grid. Two interchangeable steppers, both driving the same
+- **World** (`world.py`) — a dense `uint8` grid that tracks a per-tick event grid. It
+  either auto-grows as the pattern moves, or is **bounded** (`world.bounded` in the config):
+  a fixed-size arena with a permanent dead border that clips anything reaching the edge, so
+  the sim stays a constant size and speed. Bounded is the default for random soups (they
+  otherwise expand and slow down); the self-replicator runs unbounded so it can grow. Two interchangeable steppers, both driving the same
   validated LUT: a numpy reference path, and a **numba fast path** (`fast.py`) that runs
   the LUT gather in a compiled, allocation-free, double-buffered loop (~9–10x faster). The
   numba path is used automatically when numba is installed; it is bit-for-bit identical to
@@ -65,7 +68,11 @@ Rather than remembering flags, describe a whole experiment in a YAML file and ru
 `jvnlab run world.yaml`. Generate a fully-commented starter with `jvnlab new-config`:
 
 ```yaml
-world: {width: 200, height: 120}
+world:
+  width: 200
+  height: 120
+  bounded: true           # fixed-size dead-bordered world (constant size & speed).
+                          # false lets it grow as the pattern spreads (needed for selfrep).
 
 init:
   mode: random            # 'random' soup, or 'selfrep' for the known replicator

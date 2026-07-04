@@ -74,12 +74,14 @@ class Viewer:
         inject_weights: list[float] | None = None,
         mutation_rate: float = 0.0,
         mutation_pool: list[int] | None = None,
+        bounded: bool = False,
     ):
         import pygame
 
         self.pygame = pygame
         self.world = world
         self._initial = initial_grid.copy()
+        self.bounded = bounded
         # if set, `n` re-rolls a fresh soup: {"shape", "weights", "seed"}
         self.random_spec = random_spec
         # edge injector: pump a pulse train of a state into one edge every N ticks.
@@ -344,7 +346,9 @@ class Viewer:
 
     # --- events ---
     def _reset(self) -> None:
-        self.world = World.from_pattern(self._initial, lut=self.world.lut)
+        self.world = World.from_pattern(
+            self._initial, lut=self.world.lut, bounded=self.bounded
+        )
         if self.inject_on:
             self._recompute_inject_cells()
 
@@ -376,7 +380,7 @@ class Viewer:
         spec["seed"] = None if spec.get("seed") is None else spec["seed"] + 1
         grid = random_grid(spec["shape"], spec.get("weights"), spec.get("seed"))
         self._initial = grid.copy()
-        self.world = World.from_pattern(grid, lut=self.world.lut)
+        self.world = World.from_pattern(grid, lut=self.world.lut, bounded=self.bounded)
         bb = self.world.active_bbox()
         ox, oy = self.world.origin
         self.camera.fit(bb.x0 + ox, bb.y0 + oy, bb.x1 + ox, bb.y1 + oy)
@@ -479,6 +483,7 @@ def launch(
     inject_weights: list[float] | None = None,
     mutation_rate: float = 0.0,
     mutation_pool: list[int] | None = None,
+    bounded: bool = False,
 ):
     """Launch the viewer.
 
@@ -502,12 +507,12 @@ def launch(
         )
     else:
         grid = rle.read_file(pattern_path).grid
-    world = World.from_pattern(grid, lut=lut)
+    world = World.from_pattern(grid, lut=lut, bounded=bounded)
     viewer = Viewer(
         world, grid, random_spec=random_spec,
         inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
         inject_pool=inject_pool, inject_weights=inject_weights,
-        mutation_rate=mutation_rate, mutation_pool=mutation_pool,
+        mutation_rate=mutation_rate, mutation_pool=mutation_pool, bounded=bounded,
     )
 
     if headless_frames > 0:

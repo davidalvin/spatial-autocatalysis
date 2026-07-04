@@ -89,12 +89,17 @@ def load(path: str) -> dict:
     world = raw.get("world", {}) or {}
     width = int(world.get("width", 160))
     height = int(world.get("height", 120))
+    bounded_opt = world.get("bounded", None)
 
     init = raw.get("init", {}) or {}
     mode = str(init.get("mode", "random")).lower()
     seed = init.get("seed", None)
 
-    kwargs: dict = {}
+    # default: bound random soups (keeps them fast/constant), let the replicator grow
+    is_random = mode == "random"
+    bounded = is_random if bounded_opt is None else bool(bounded_opt)
+
+    kwargs: dict = {"bounded": bounded}
     if mode in ("selfrep", "pattern", "replicator"):
         kwargs["pattern_path"] = init.get("pattern") or _BUNDLED_PATTERN
         kwargs["random_spec"] = None
@@ -154,6 +159,10 @@ def template() -> str:
         "world:",
         "  width: 200",
         "  height: 120",
+        "  # bounded: fixed-size world with a dead border (recommended). The grid never",
+        "  # grows, so the sim stays a constant size and speed. Set false to let the world",
+        "  # expand as the pattern spreads (needed for the self-replicator to run).",
+        "  bounded: true",
         "",
         "init:",
         "  # mode: 'random' (soup) or 'selfrep' (the known self-replicator pattern)",

@@ -66,11 +66,16 @@ class World:
         origin: tuple[int, int] = (0, 0),
         margin: int = 8,
         use_numba: bool | None = None,
+        bounded: bool = False,
     ):
         self.lut = load_lut() if lut is None else lut
         self.grid = np.ascontiguousarray(grid, dtype=np.uint8)
         self.origin = list(origin)  # [x, y] world coord of grid[0,0]
         self.margin = margin
+        # bounded: fixed-size world with a permanent dead (ground) border; the grid never
+        # grows, and anything propagating into the border is clipped. Keeps the sim a
+        # constant size (and faster — no per-tick grow/realloc).
+        self.bounded = bounded
         self.tick = 0
         self.prev = self.grid.copy()
         self.event = np.zeros_like(self.grid)
@@ -81,14 +86,19 @@ class World:
     # --- construction helpers ---
     @classmethod
     def from_pattern(
-        cls, grid: np.ndarray, lut=None, margin: int = 16, use_numba: bool | None = None
+        cls, grid: np.ndarray, lut=None, margin: int | None = None,
+        use_numba: bool | None = None, bounded: bool = False,
     ) -> "World":
-        """Wrap a pattern grid in a padded world (ground border of ``margin`` cells)."""
+        """Wrap a pattern grid in a padded world. Unbounded worlds get a generous ground
+        border to grow into; bounded worlds get just a 1-cell dead border and never grow,
+        so the simulated area is exactly the pattern's own size."""
+        if margin is None:
+            margin = 1 if bounded else 16
         h, w = grid.shape
         big = np.zeros((h + 2 * margin, w + 2 * margin), dtype=np.uint8)
         big[margin : margin + h, margin : margin + w] = grid
         return cls(big, lut=lut, origin=(-margin, -margin), margin=margin,
-                   use_numba=use_numba)
+                   use_numba=use_numba, bounded=bounded)
 
     # --- geometry ---
     def active_bbox(self) -> BBox:
@@ -102,7 +112,10 @@ class World:
         return int(np.count_nonzero(self.grid))
 
     def _grow_if_needed(self) -> None:
-        """Pad the grid so at least ``margin`` ground cells surround the active box."""
+        """Pad the grid so at least ``margin`` ground cells surround the active box.
+        No-op in bounded worlds (the boundary is fixed)."""
+        if self.bounded:
+            return
         bb = self.active_bbox()
         if bb.empty:
             return
@@ -151,8 +164,9 @@ class World:
         parallel = fast.should_parallel(self.grid.shape)
         while remaining > 0:
             self._grow_if_needed()
-            # active is >= margin cells from the edge; safe to run margin-1 ticks
-            b = min(remaining, max(1, self.margin - 1))
+            # bounded: fixed border, run everything in one call. unbounded: the active box
+            # is >= margin cells from the edge, so margin-1 ticks are safe before regrowth.
+            b = remaining if self.bounded else min(remaining, max(1, self.margin - 1))
             res = fast.run(self.grid, self._scratch, self.lut, b, parallel)
             if res == 1:
                 self.grid, self._scratch = self._scratch, self.grid

@@ -36,6 +36,28 @@ def test_bbox_grows_and_origin_tracks():
     assert w.population >= 1
 
 
+def test_bounded_world_never_grows_and_clips():
+    # a bounded world keeps a fixed grid; signals hitting the edge are clipped, not grown
+    g = [[13, 9, 9, 9]]  # excited signal that would propagate east off the edge
+    w = World.from_pattern(np.array(g, dtype=np.uint8), lut=load_lut(), bounded=True)
+    shape0 = w.grid.shape
+    w.run(50)
+    assert w.grid.shape == shape0  # never grew
+    assert w.bounded
+
+
+def test_bounded_matches_unbounded_before_reaching_edge():
+    # away from the boundary, bounded and unbounded must evolve identically
+    g = np.zeros((5, 5), dtype=np.uint8)
+    g[2, 2] = 13
+    lut = load_lut()
+    wb = World.from_pattern(g.copy(), lut=lut, bounded=True, margin=20)
+    wu = World.from_pattern(g.copy(), lut=lut, bounded=False, margin=20)
+    wb.run(5)
+    wu.run(5)
+    assert np.array_equal(wb.trimmed(), wu.trimmed())
+
+
 def test_event_classification_signal():
     g = [[13, 9, 9, 9]]
     w = _world(g)
