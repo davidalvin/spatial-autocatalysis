@@ -18,6 +18,32 @@ import numpy as np
 
 from . import events
 from .lut import RADIX, load_lut
+from .states import N_STATES
+
+
+def random_grid(
+    shape: tuple[int, int] = (128, 128),
+    weights=None,
+    seed: int | None = None,
+) -> np.ndarray:
+    """Sample a random JvN29 soup.
+
+    ``shape`` is (height, width). ``weights`` is a length-29 sequence of relative
+    probabilities per external state (0..28); it is normalised internally. Default is
+    equiprobable across all 29 states (including ground). Returns a uint8 grid.
+    """
+    rng = np.random.default_rng(seed)
+    if weights is None:
+        p = np.full(N_STATES, 1.0 / N_STATES)
+    else:
+        p = np.asarray(weights, dtype=float)
+        if p.shape != (N_STATES,):
+            raise ValueError(f"weights must have length {N_STATES}")
+        total = p.sum()
+        if total <= 0:
+            raise ValueError("weights must sum to a positive value")
+        p = p / total
+    return rng.choice(N_STATES, size=shape, p=p).astype(np.uint8)
 
 
 @dataclass

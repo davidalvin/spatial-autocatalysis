@@ -93,6 +93,22 @@ NAMES[27] = "confluent*"
 NAMES[28] = "confluent*+"
 
 
+# Transmission direction per external state (matches internal DIRMASK: E=0,N=1,W=2,S=3);
+# None for non-transmission states. Ordinary/special quiescent and excited all follow the
+# E,N,W,S order within their 4-state block.
+DIRECTION_OF: dict[int, int | None] = {s: None for s in range(N_STATES)}
+for _base in (9, 13, 17, 21):
+    for _k in range(4):
+        DIRECTION_OF[_base + _k] = _k  # 0=E, 1=N, 2=W, 3=S
+
+# Direction unit vectors in screen space (x right, y down). North points up (-y).
+DIR_VEC = {0: (1, 0), 1: (0, -1), 2: (-1, 0), 3: (0, 1)}
+
+
+def is_special(state: int) -> bool:
+    return GROUP_OF[state] in (Group.SPECIAL, Group.SPECIAL_EXCITED)
+
+
 def is_excited(state: int) -> bool:
     """True if the state is an 'excited/lit' variant of a quiescent state."""
     return GROUP_OF[state] in (

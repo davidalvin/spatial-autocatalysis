@@ -39,12 +39,36 @@ vectorized implementation of the rule are cross-checked against each other over 
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-jvnlab view                 # launch the viewer on the reference replicator
+jvnlab view                 # option 1: run the known self-replicator
+jvnlab view --random        # option 2: random soup (equiprobable over all 29 states)
 jvnlab build-lut            # (re)build and cache the transition LUT
 jvnlab snapshot -n 3 -o f.png   # render a frame headlessly to a PNG
 
 pytest                      # run the test suite (incl. Golly parity)
 ```
+
+### Random initialization
+
+`--random` seeds the grid from a random soup instead of a pattern. Control the mix:
+
+```bash
+jvnlab view --random                              # equiprobable over all 29 states
+jvnlab view --random --width 300 --height 200     # grid size
+jvnlab view --random --density 0.1                # 10% non-ground, spread over the
+                                                  #   28 non-ground states, rest ground
+jvnlab view --random --weights "20,0,..,1,.."     # explicit 29 relative probabilities
+jvnlab view --random --seed 7                      # reproducible
+```
+
+Press **`n`** in the viewer to re-roll a fresh soup.
+
+### Reading the display
+
+States are distinguished by **color** (state group) *and* **glyph** (drawn once cells are
+large enough to read): an **arrow** in the flow direction for transmission states —
+**solid** = ordinary, **hollow** = special — a **diamond** for confluent states, and the
+**digit 1–8** for construction states. Toggle the on-screen **legend** with `l` and the
+glyphs with `g`.
 
 ### Viewer controls
 
@@ -52,9 +76,10 @@ pytest                      # run the test suite (incl. Golly parity)
 |-----|--------|-----|--------|
 | space | play / pause | `p` | cycle palette (semantic/raw) |
 | `.` / → | single step | `e` | toggle event overlay |
-| `[` / `]` | ticks-per-frame down / up | `f` | fit pattern to window |
-| `j` | jump +1000 ticks | drag | pan |
-| `r` | reset | wheel | zoom at cursor |
+| `[` / `]` | ticks-per-frame down / up | `l` | toggle legend |
+| `j` | jump +1000 ticks | `g` | toggle state glyphs |
+| `r` | reset | `f` | fit pattern to window |
+| `n` | new random soup (random mode) | drag / wheel | pan / zoom |
 | hover (paused) | inspect a cell | `esc`/`q` | quit |
 
 ## Regenerating Golly references

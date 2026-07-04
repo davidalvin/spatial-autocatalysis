@@ -5,9 +5,12 @@ Controls:
     . or right   single step (when paused)
     [ / ]        decrease / increase ticks-per-frame (1,10,100,1000,10000)
     j            jump forward by 1000 ticks
-    r            reset to the initial pattern
+    r            reset to the initial state
+    n            new random soup (random mode only)
     p            cycle palette (semantic / raw)
     e            toggle event-overlay view
+    l            toggle legend
+    g            toggle state glyphs (arrows / digits / diamonds)
     f            fit pattern to window
     mouse drag   pan
     wheel        zoom (at cursor)
@@ -22,25 +25,38 @@ import os
 import numpy as np
 
 from ..palettes import EVENT_COLORS, PALETTES
-from ..world import World
+from ..world import World, random_grid
+from . import glyphs
 from .camera import Camera
 from .inspector import cell_report
+from .legend import LEGEND_ROWS
 
 _TPF_STEPS = [1, 10, 100, 1000, 10000]
 _HUD_BG = (0, 0, 0)
 
 
 class Viewer:
-    def __init__(self, world: World, initial_grid: np.ndarray, width=1400, height=560):
+    def __init__(
+        self,
+        world: World,
+        initial_grid: np.ndarray,
+        width=1400,
+        height=560,
+        random_spec: dict | None = None,
+    ):
         import pygame
 
         self.pygame = pygame
         self.world = world
         self._initial = initial_grid.copy()
+        # if set, `n` re-rolls a fresh soup: {"shape", "weights", "seed"}
+        self.random_spec = random_spec
         self.width = width
         self.height = height
         self.palette_name = "semantic"
         self.event_mode = False
+        self.show_legend = True
+        self.show_glyphs = True
         self.playing = False
         self.tpf_idx = 2  # 100 ticks/frame
         self.dragging = False
@@ -90,6 +106,26 @@ class Viewer:
         scaled = pg.transform.scale(surf, (dest_w, dest_h))
         sx, sy = self.camera.world_to_screen(ox + gx0, oy + gy0)
         self.screen.blit(scaled, (int(sx), int(sy)))
+        self._draw_glyphs(gx0, gy0, gx1, gy1, sx, sy)
+
+    def _draw_glyphs(self, gx0, gy0, gx1, gy1, sx, sy) -> None:
+        """Overlay per-state glyphs on the visible cells when zoomed in enough."""
+        if self.event_mode or not self.show_glyphs:
+            return
+        size = int(round(self.camera.zoom))
+        if size < glyphs.MIN_SIZE:
+            return
+        sub = self.world.grid[gy0:gy1, gx0:gx1]
+        ys, xs = np.nonzero(sub)
+        if len(xs) == 0 or len(xs) > 8000:  # cap to keep frame time bounded
+            return
+        pal = PALETTES[self.palette_name]
+        z = self.camera.zoom
+        for gy, gx in zip(ys.tolist(), xs.tolist()):
+            state = int(sub[gy, gx])
+            gimg = glyphs.glyph(self.pygame, state, size, pal, self.palette_name)
+            if gimg is not None:
+                self.screen.blit(gimg, (int(sx + gx * z), int(sy + gy * z)))
 
     def render_hud(self) -> None:
         pg = self.pygame
@@ -135,9 +171,48 @@ class Viewer:
             self.screen.blit(s, (px + pad, yy))
             yy += s.get_height()
 
+    def render_legend(self) -> None:
+        if not self.show_legend:
+            return
+        pg = self.pygame
+        pal = PALETTES[self.palette_name]
+        chip = 22
+        pad = 8
+        row_h = chip + 8
+        rows = LEGEND_ROWS
+        # panel geometry (right side)
+        label_w = 150
+        max_chips = max(len(states) for _, states in rows)
+        panel_w = label_w + max_chips * (chip + 4) + 2 * pad
+        title_h = 24
+        panel_h = title_h + len(rows) * row_h + 2 * pad
+        px = self.width - panel_w - 8
+        py = 8
+        bg = pg.Surface((panel_w, panel_h))
+        bg.set_alpha(205)
+        bg.fill((16, 16, 22))
+        self.screen.blit(bg, (px, py))
+        title = self.big.render("legend  (l to hide)", True, (235, 235, 240))
+        self.screen.blit(title, (px + pad, py + 4))
+        yy = py + pad + title_h
+        for label, states in rows:
+            self.screen.blit(self.font.render(label, True, (210, 210, 220)),
+                             (px + pad, yy + 4))
+            cx = px + pad + label_w
+            for st in states:
+                pg.draw.rect(self.screen, tuple(int(c) for c in pal[st]),
+                             (cx, yy, chip, chip))
+                pg.draw.rect(self.screen, (60, 60, 70), (cx, yy, chip, chip), 1)
+                gimg = glyphs.glyph(pg, st, chip, pal, self.palette_name)
+                if gimg is not None:
+                    self.screen.blit(gimg, (cx, yy))
+                cx += chip + 4
+            yy += row_h
+
     def render(self) -> None:
         self.render_world()
         self.render_hud()
+        self.render_legend()
         mx, my = self.pygame.mouse.get_pos()
         self.render_inspector(mx, my)
         self.pygame.display.flip()
@@ -145,6 +220,19 @@ class Viewer:
     # --- events ---
     def _reset(self) -> None:
         self.world = World.from_pattern(self._initial, lut=self.world.lut)
+
+    def _reroll(self) -> None:
+        """Generate a fresh random soup (random mode only)."""
+        if not self.random_spec:
+            return
+        spec = self.random_spec
+        spec["seed"] = None if spec.get("seed") is None else spec["seed"] + 1
+        grid = random_grid(spec["shape"], spec.get("weights"), spec.get("seed"))
+        self._initial = grid.copy()
+        self.world = World.from_pattern(grid, lut=self.world.lut)
+        bb = self.world.active_bbox()
+        ox, oy = self.world.origin
+        self.camera.fit(bb.x0 + ox, bb.y0 + oy, bb.x1 + ox, bb.y1 + oy)
 
     def handle_event(self, ev) -> bool:
         pg = self.pygame
@@ -165,6 +253,12 @@ class Viewer:
                 self.world.run(1000)
             elif ev.key == pg.K_r:
                 self._reset()
+            elif ev.key == pg.K_n:
+                self._reroll()
+            elif ev.key == pg.K_l:
+                self.show_legend = not self.show_legend
+            elif ev.key == pg.K_g:
+                self.show_glyphs = not self.show_glyphs
             elif ev.key == pg.K_p:
                 self.palette_name = "raw" if self.palette_name == "semantic" else "semantic"
             elif ev.key == pg.K_e:
@@ -210,11 +304,18 @@ class Viewer:
         self.pygame.quit()
 
 
-def launch(pattern_path: str, headless_frames: int = 0, save_png: str | None = None):
-    """Launch the viewer on a pattern RLE. If ``headless_frames`` > 0, render that many
-    frames to an off-screen surface (SDL dummy driver) and return the final screenshot
-    as an RGB array — used for automated smoke tests without a display. If ``save_png``
-    is given, the final frame is written there via pygame."""
+def launch(
+    pattern_path: str | None = None,
+    headless_frames: int = 0,
+    save_png: str | None = None,
+    random_spec: dict | None = None,
+):
+    """Launch the viewer.
+
+    Provide either ``pattern_path`` (an RLE to load) or ``random_spec``
+    ({"shape", "weights", "seed"}) for a random soup. If ``headless_frames`` > 0, render
+    that many frames off-screen (SDL dummy driver) and return the final screenshot as an
+    RGB array (for smoke tests). If ``save_png`` is given, the final frame is saved."""
     from .. import rle
     from ..lut import load_lut
 
@@ -222,9 +323,14 @@ def launch(pattern_path: str, headless_frames: int = 0, save_png: str | None = N
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
     lut = load_lut()
-    pat = rle.read_file(pattern_path)
-    world = World.from_pattern(pat.grid, lut=lut)
-    viewer = Viewer(world, pat.grid)
+    if random_spec is not None:
+        grid = random_grid(
+            random_spec["shape"], random_spec.get("weights"), random_spec.get("seed")
+        )
+    else:
+        grid = rle.read_file(pattern_path).grid
+    world = World.from_pattern(grid, lut=lut)
+    viewer = Viewer(world, grid, random_spec=random_spec)
 
     if headless_frames > 0:
         import pygame

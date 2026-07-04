@@ -5,10 +5,44 @@ from __future__ import annotations
 import argparse
 import os
 
+from .states import N_STATES
+
 _DEFAULT_PATTERN = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
     "assets", "patterns", "small-JvN-self-replicator.rle",
 )
+
+
+def _add_random_args(sp) -> None:
+    sp.add_argument("--random", action="store_true",
+                    help="start from a random soup instead of a pattern")
+    sp.add_argument("--width", type=int, default=128, help="random grid width")
+    sp.add_argument("--height", type=int, default=128, help="random grid height")
+    sp.add_argument("--seed", type=int, default=None, help="random seed")
+    sp.add_argument("--density", type=float, default=None,
+                    help="fraction of non-ground cells (spread equally over the 28 "
+                         "non-ground states); the rest is ground")
+    sp.add_argument("--weights", type=str, default=None,
+                    help=f"explicit comma-separated relative probabilities for all "
+                         f"{N_STATES} states (0..28); overrides --density")
+
+
+def _random_spec(args) -> dict | None:
+    """Build a random_spec dict from parsed args, or None if not in random mode."""
+    if not getattr(args, "random", False):
+        return None
+    weights = None
+    if args.weights:
+        parts = [float(x) for x in args.weights.split(",") if x.strip() != ""]
+        if len(parts) != N_STATES:
+            raise SystemExit(f"--weights needs exactly {N_STATES} values, got {len(parts)}")
+        weights = parts
+    elif args.density is not None:
+        d = args.density
+        if not (0.0 <= d <= 1.0):
+            raise SystemExit("--density must be between 0 and 1")
+        weights = [1.0 - d] + [d / (N_STATES - 1)] * (N_STATES - 1)
+    return {"shape": (args.height, args.width), "weights": weights, "seed": args.seed}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -17,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
 
     v = sub.add_parser("view", help="launch the real-time viewer")
     v.add_argument("pattern", nargs="?", default=_DEFAULT_PATTERN)
+    _add_random_args(v)
 
     sub.add_parser("build-lut", help="(re)build and cache the transition LUT")
 
@@ -24,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("pattern", nargs="?", default=_DEFAULT_PATTERN)
     s.add_argument("-n", "--frames", type=int, default=1)
     s.add_argument("-o", "--out", default="snapshot.png")
+    _add_random_args(s)
 
     args = parser.parse_args(argv)
 
@@ -35,13 +71,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "view":
         from .viewer.app import launch
-        launch(args.pattern)
+        spec = _random_spec(args)
+        launch(pattern_path=None if spec else args.pattern, random_spec=spec)
         return 0
 
     if args.cmd == "snapshot":
         import numpy as np
         from .viewer.app import launch
-        arr = launch(args.pattern, headless_frames=max(1, args.frames), save_png=args.out)
+        spec = _random_spec(args)
+        arr = launch(
+            pattern_path=None if spec else args.pattern,
+            headless_frames=max(1, args.frames),
+            save_png=args.out,
+            random_spec=spec,
+        )
         print(f"wrote {args.out} ({np.asarray(arr).shape})")
         return 0
 
