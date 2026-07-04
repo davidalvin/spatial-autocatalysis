@@ -11,3 +11,6 @@ assets/jvn29_lut.bin
 *.png
 scratch_*.py
 scratch_*.out
+
+# personal working configs at repo root (examples/ stays tracked)
+/*.yaml
