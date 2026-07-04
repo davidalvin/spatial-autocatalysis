@@ -1,0 +1,72 @@
+# JvN Visual Lab
+
+A CPU-first, colorful real-time simulator and viewer for **JvN29** — John von Neumann's
+original 29-state cellular automaton. It loads Golly RLE patterns, runs the exact JvN29
+rule, renders it with semantic coloring and a signal-flow overlay, and lets you inspect
+construction, transmission, destruction, and replication cell by cell.
+
+The reference organism is `small-JvN-self-replicator.rle` (Redstoneboi, 2018): a linear
+self-replicator with ~24,866 live cells and period **221,693**.
+
+## Correctness
+
+The JvN29 rule is a faithful port of Golly's `gollybase/jvnalgo.cpp` (see
+`reference/jvnalgo.cpp`). **Golly is the oracle**: our engine has been verified
+bit-for-bit identical to Golly's `bgolly -a JvN` output on the reference pattern at
+generations 100, 1,000, and 10,000 (see `tests/test_golly_parity.py`). A scalar and a
+vectorized implementation of the rule are cross-checked against each other over the full
+29⁵ input domain.
+
+## Architecture
+
+- **States** (`states.py`) — the 29 external states (0..28) and their internal
+  bit-packed encoding, grouped by role (ground / construction / ordinary & special
+  transmission, quiescent & excited / confluent).
+- **Rule** (`rule.py`) — scalar `transition()` (the readable reference) plus a numpy
+  `transition_vec()` used to build the LUT and step the world.
+- **LUT** (`lut.py`) — a flat `32⁵` (~32 MB) `uint8` transition table, base-32 indexed
+  as `(C,N,E,S,W)`. The 32-wide radix is a clean bit-shift index that ports unchanged to
+  a future GPU (WGSL) kernel. Cached to `assets/jvn29_lut.bin`.
+- **World** (`world.py`) — a dense `uint8` grid with a windowed stepper that evaluates
+  only the active bounding box (padded by 1) via the LUT gather, auto-growing the grid as
+  the pattern moves. Tracks a per-tick event grid.
+- **Viewer** (`viewer/`) — a pygame app with pan/zoom, play/pause/step, ticks-per-frame
+  (1–10,000), semantic/raw palettes, an event-flow overlay, and a hover inspector.
+
+## Usage
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+
+jvnlab view                 # launch the viewer on the reference replicator
+jvnlab build-lut            # (re)build and cache the transition LUT
+jvnlab snapshot -n 3 -o f.png   # render a frame headlessly to a PNG
+
+pytest                      # run the test suite (incl. Golly parity)
+```
+
+### Viewer controls
+
+| key | action | key | action |
+|-----|--------|-----|--------|
+| space | play / pause | `p` | cycle palette (semantic/raw) |
+| `.` / → | single step | `e` | toggle event overlay |
+| `[` / `]` | ticks-per-frame down / up | `f` | fit pattern to window |
+| `j` | jump +1000 ticks | drag | pan |
+| `r` | reset | wheel | zoom at cursor |
+| hover (paused) | inspect a cell | `esc`/`q` | quit |
+
+## Regenerating Golly references
+
+With a Golly install providing `bgolly`:
+
+```bash
+bgolly -m 1000 -a JvN -o assets/snapshots/golly_reference/gen1000.rle \
+    assets/patterns/small-JvN-self-replicator.rle
+```
+
+## Status / roadmap
+
+v0.1 is CPU-first and correct. Known next steps: `numba` acceleration for full-period
+(221k-tick) runs, then a GPU port reusing the same LUT + neighbor-index scheme.

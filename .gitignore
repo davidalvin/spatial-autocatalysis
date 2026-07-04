@@ -5,3 +5,9 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+
+# generated / large artifacts
+assets/jvn29_lut.bin
+*.png
+scratch_*.py
+scratch_*.out
