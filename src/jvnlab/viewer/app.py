@@ -7,6 +7,9 @@ Controls:
     j            jump forward by 1000 ticks
     r            reset to the initial state
     n            new random soup (random mode only)
+    i            toggle edge injector (pump a state in from an edge)
+    k            cycle injected state (inward special/ordinary, then others)
+    9 / 0        injector period down / up (pulse every N ticks)
     p            cycle palette (semantic / raw)
     e            toggle event-overlay view
     l            toggle legend
@@ -26,6 +29,7 @@ import os
 import numpy as np
 
 from ..palettes import EVENT_COLORS, PALETTES
+from ..states import NAMES
 from ..world import World, random_grid
 from . import glyphs
 from .camera import Camera
@@ -34,6 +38,17 @@ from .legend import LEGEND_ROWS
 
 _TPF_STEPS = [1, 10, 100, 1000, 10000]
 _HUD_BG = (0, 0, 0)
+
+# Which way "into the grid" points for each edge (E=0,N=1,W=2,S=3, matches DIRMASK).
+_INWARD_DIR = {"left": 0, "right": 2, "top": 3, "bottom": 1}
+_EDGE_ORDER = ["left", "right", "top", "bottom"]
+
+
+def inward_state(edge: str, family: str = "special") -> int:
+    """Excited transmission state pointing into the grid from ``edge``.
+    family 'special' -> states 21..24, 'ordinary' -> 13..16."""
+    base = 21 if family == "special" else 13
+    return base + _INWARD_DIR[edge]
 
 
 class Viewer:
@@ -44,6 +59,9 @@ class Viewer:
         width=1400,
         height=560,
         random_spec: dict | None = None,
+        inject_edge: str | None = None,
+        inject_state: int | None = None,
+        inject_period: int = 3,
     ):
         import pygame
 
@@ -52,6 +70,14 @@ class Viewer:
         self._initial = initial_grid.copy()
         # if set, `n` re-rolls a fresh soup: {"shape", "weights", "seed"}
         self.random_spec = random_spec
+        # edge injector: pump a pulse train of a state into one edge every N ticks
+        self.inject_on = inject_edge is not None
+        self.inject_edge = inject_edge or "left"
+        self.inject_period = max(1, inject_period)
+        self.inject_state = (
+            inject_state if inject_state is not None else inward_state(self.inject_edge)
+        )
+        self._inject_cells = None
         self.width = width
         self.height = height
         self.palette_name = "semantic"
@@ -75,6 +101,46 @@ class Viewer:
             bb.x1 + world.origin[0], bb.y1 + world.origin[1],
         )
         self.clock = pygame.time.Clock()
+        if self.inject_on:
+            self._recompute_inject_cells()
+
+    # --- edge injector ---
+    def _recompute_inject_cells(self) -> None:
+        """Fix the injection line at the current active-region edge (world coords), so it
+        stays put as the grid auto-grows."""
+        bb = self.world.active_bbox()
+        if bb.empty:
+            self._inject_cells = None
+            return
+        ox, oy = self.world.origin
+        x0, y0, x1, y1 = bb.x0 + ox, bb.y0 + oy, bb.x1 + ox, bb.y1 + oy
+        e = self.inject_edge
+        if e in ("left", "right"):
+            xs = np.full(y1 - y0 + 1, x0 if e == "left" else x1)
+            ys = np.arange(y0, y1 + 1)
+        else:
+            xs = np.arange(x0, x1 + 1)
+            ys = np.full(x1 - x0 + 1, y0 if e == "top" else y1)
+        self._inject_cells = np.stack([xs, ys], axis=1)
+
+    def _inject(self) -> None:
+        if self._inject_cells is None:
+            return
+        ox, oy = self.world.origin
+        g = self.world.grid
+        h, w = g.shape
+        xs = self._inject_cells[:, 0] - ox
+        ys = self._inject_cells[:, 1] - oy
+        m = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
+        g[ys[m], xs[m]] = self.inject_state
+
+    def _advance(self, n: int) -> None:
+        """Advance n ticks, pumping the edge every ``inject_period`` ticks and recording
+        events only on the final tick (that's what the overlay displays)."""
+        for i in range(n):
+            if self.inject_on and self.world.tick % self.inject_period == 0:
+                self._inject()
+            self.world.step(record_events=(i == n - 1))
 
     # --- rendering ---
     @property
@@ -136,6 +202,9 @@ class Viewer:
             f"{'PLAY' if self.playing else 'PAUSE'}  {self.ticks_per_frame}/frame",
             f"view {'EVENTS' if self.event_mode else self.palette_name}  zoom {self.camera.zoom:.2f}",
         ]
+        if self.inject_on:
+            nm = NAMES.get(self.inject_state, "?")
+            lines.append(f"inject {self.inject_edge} {self.inject_state}:{nm} /{self.inject_period}")
         pad = 6
         surfs = [self.big.render(t, True, (235, 235, 240)) for t in lines]
         bw = max(s.get_width() for s in surfs) + 2 * pad
@@ -221,6 +290,27 @@ class Viewer:
     # --- events ---
     def _reset(self) -> None:
         self.world = World.from_pattern(self._initial, lut=self.world.lut)
+        if self.inject_on:
+            self._recompute_inject_cells()
+
+    def _cycle_inject_state(self) -> None:
+        """Cycle the injected state: inward special, inward ordinary, then the other
+        three inward-ish excited directions for experimentation."""
+        candidates = [
+            inward_state(self.inject_edge, "special"),
+            inward_state(self.inject_edge, "ordinary"),
+        ] + [s for s in (13, 14, 15, 16, 21, 22, 23, 24)]
+        # de-dup while preserving order
+        seen, ordered = set(), []
+        for s in candidates:
+            if s not in seen:
+                seen.add(s)
+                ordered.append(s)
+        try:
+            idx = ordered.index(self.inject_state)
+        except ValueError:
+            idx = -1
+        self.inject_state = ordered[(idx + 1) % len(ordered)]
 
     def _reroll(self) -> None:
         """Generate a fresh random soup (random mode only)."""
@@ -234,6 +324,8 @@ class Viewer:
         bb = self.world.active_bbox()
         ox, oy = self.world.origin
         self.camera.fit(bb.x0 + ox, bb.y0 + oy, bb.x1 + ox, bb.y1 + oy)
+        if self.inject_on:
+            self._recompute_inject_cells()
 
     def handle_event(self, ev) -> bool:
         pg = self.pygame
@@ -245,17 +337,27 @@ class Viewer:
             if ev.key == pg.K_SPACE:
                 self.playing = not self.playing
             elif ev.key in (pg.K_PERIOD, pg.K_RIGHT):
-                self.world.step()
+                self._advance(1)
             elif ev.key == pg.K_LEFTBRACKET:
                 self.tpf_idx = max(0, self.tpf_idx - 1)
             elif ev.key == pg.K_RIGHTBRACKET:
                 self.tpf_idx = min(len(_TPF_STEPS) - 1, self.tpf_idx + 1)
             elif ev.key == pg.K_j:
-                self.world.run(1000)
+                self._advance(1000)
             elif ev.key == pg.K_r:
                 self._reset()
             elif ev.key == pg.K_n:
                 self._reroll()
+            elif ev.key == pg.K_i:
+                self.inject_on = not self.inject_on
+                if self.inject_on:
+                    self._recompute_inject_cells()
+            elif ev.key == pg.K_k:
+                self._cycle_inject_state()
+            elif ev.key == pg.K_9:
+                self.inject_period = max(1, self.inject_period - 1)
+            elif ev.key == pg.K_0:
+                self.inject_period += 1
             elif ev.key == pg.K_l:
                 self.show_legend = not self.show_legend
             elif ev.key == pg.K_g:
@@ -299,11 +401,7 @@ class Viewer:
                 if not running:
                     break
             if self.playing:
-                # record events only for the final step of the batch (what we display)
-                n = self.ticks_per_frame
-                if n > 1:
-                    self.world.run(n - 1)
-                self.world.step()
+                self._advance(self.ticks_per_frame)
             self.render()
             self.clock.tick(60)
         self.pygame.quit()
@@ -314,6 +412,9 @@ def launch(
     headless_frames: int = 0,
     save_png: str | None = None,
     random_spec: dict | None = None,
+    inject_edge: str | None = None,
+    inject_state: int | None = None,
+    inject_period: int = 3,
 ):
     """Launch the viewer.
 
@@ -335,7 +436,10 @@ def launch(
     else:
         grid = rle.read_file(pattern_path).grid
     world = World.from_pattern(grid, lut=lut)
-    viewer = Viewer(world, grid, random_spec=random_spec)
+    viewer = Viewer(
+        world, grid, random_spec=random_spec,
+        inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
+    )
 
     if headless_frames > 0:
         import pygame

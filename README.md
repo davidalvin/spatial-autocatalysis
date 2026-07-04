@@ -63,6 +63,25 @@ jvnlab view --random --seed 7                      # reproducible
 
 Press **`n`** in the viewer to re-roll a fresh soup.
 
+### Edge injector (keeping a soup alive)
+
+A random soup has no sustained energy source, so it quickly freezes into a fixed point or
+a short cycle. The injector pumps a **pulse train of an excited transmission state pointing
+inward** from one edge — the one thing that both propagates and drives construction:
+
+```bash
+jvnlab view --random --ground 0.85 --inject left                 # default: special-E* every 3 ticks
+jvnlab view --random --ground 0.9 --inject top --inject-period 5
+jvnlab view --random --inject left --inject-state 13             # ordinary-E* instead
+```
+
+The default injected state is the **inward-pointing excited special-transmission** state
+for the chosen edge (state 21 from the left, 24 from the top, etc.) — empirically the best
+at stirring up sustained activity. **Pulse it, don't hold it**: constant injection just
+saturates the neighbour into a confluent state and stalls, so `--inject-period` defaults to
+3. In the viewer: **`i`** toggles the injector, **`k`** cycles the injected state, and
+**`9`/`0`** shorten/lengthen the period.
+
 ### Reading the display
 
 States are distinguished by **color** (state group) *and* **glyph** (drawn once cells are
@@ -82,7 +101,8 @@ glyphs with `g`.
 | `r` | reset | `f` | fit pattern to window |
 | `+` / `-` | zoom in / out | drag / wheel | pan / zoom at cursor |
 | `n` | new random soup (random mode) | hover (paused) | inspect a cell |
-| `esc` / `q` | quit | | |
+| `i` | toggle edge injector | `k` | cycle injected state |
+| `9` / `0` | injector period down / up | `esc` / `q` | quit |
 
 ## Regenerating Golly references
 

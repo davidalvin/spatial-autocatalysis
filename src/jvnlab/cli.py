@@ -30,6 +30,16 @@ def _add_random_args(sp) -> None:
                          f"{N_STATES} states (0..28); overrides --density")
 
 
+def _add_inject_args(sp) -> None:
+    sp.add_argument("--inject", choices=["left", "right", "top", "bottom"], default=None,
+                    help="pump a pulse train of a state in from this edge")
+    sp.add_argument("--inject-state", type=int, default=None,
+                    help="state (0..28) to inject; default is the inward-pointing "
+                         "excited special-transmission state for the chosen edge")
+    sp.add_argument("--inject-period", type=int, default=3,
+                    help="inject a pulse every N ticks (default 3; do not hold constant)")
+
+
 def _random_spec(args) -> dict | None:
     """Build a random_spec dict from parsed args, or None if not in random mode."""
     if not getattr(args, "random", False):
@@ -62,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("view", help="launch the real-time viewer")
     v.add_argument("pattern", nargs="?", default=_DEFAULT_PATTERN)
     _add_random_args(v)
+    _add_inject_args(v)
 
     sub.add_parser("build-lut", help="(re)build and cache the transition LUT")
 
@@ -70,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("-n", "--frames", type=int, default=1)
     s.add_argument("-o", "--out", default="snapshot.png")
     _add_random_args(s)
+    _add_inject_args(s)
 
     args = parser.parse_args(argv)
 
@@ -82,7 +94,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "view":
         from .viewer.app import launch
         spec = _random_spec(args)
-        launch(pattern_path=None if spec else args.pattern, random_spec=spec)
+        launch(
+            pattern_path=None if spec else args.pattern, random_spec=spec,
+            inject_edge=args.inject, inject_state=args.inject_state,
+            inject_period=args.inject_period,
+        )
         return 0
 
     if args.cmd == "snapshot":
@@ -94,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
             headless_frames=max(1, args.frames),
             save_png=args.out,
             random_spec=spec,
+            inject_edge=args.inject, inject_state=args.inject_state,
+            inject_period=args.inject_period,
         )
         print(f"wrote {args.out} ({np.asarray(arr).shape})")
         return 0
