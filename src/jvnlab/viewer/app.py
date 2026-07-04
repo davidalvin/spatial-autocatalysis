@@ -70,6 +70,7 @@ class Viewer:
         inject_state: int | None = None,
         inject_period: int = 3,
         inject_pool: list[int] | None = None,
+        inject_weights: list[float] | None = None,
     ):
         import pygame
 
@@ -87,6 +88,10 @@ class Viewer:
             inject_state if inject_state is not None else inward_state(self.inject_edge)
         )
         self.inject_pool = inject_pool or DEFAULT_INJECT_POOL
+        self.inject_weights = None
+        if inject_weights is not None:
+            wv = np.asarray(inject_weights, dtype=float)
+            self.inject_weights = wv / wv.sum()
         self._inject_cells = None
         self._inject_rng = np.random.default_rng()
         self.width = width
@@ -145,7 +150,9 @@ class Viewer:
         m = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
         yi, xi = ys[m], xs[m]
         if self.inject_state == RANDOM_INJECT:
-            g[yi, xi] = self._inject_rng.choice(self.inject_pool, size=len(xi))
+            g[yi, xi] = self._inject_rng.choice(
+                self.inject_pool, size=len(xi), p=self.inject_weights
+            )
         else:
             g[yi, xi] = self.inject_state
 
@@ -435,6 +442,7 @@ def launch(
     inject_state: int | None = None,
     inject_period: int = 3,
     inject_pool: list[int] | None = None,
+    inject_weights: list[float] | None = None,
 ):
     """Launch the viewer.
 
@@ -459,7 +467,7 @@ def launch(
     viewer = Viewer(
         world, grid, random_spec=random_spec,
         inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
-        inject_pool=inject_pool,
+        inject_pool=inject_pool, inject_weights=inject_weights,
     )
 
     if headless_frames > 0:

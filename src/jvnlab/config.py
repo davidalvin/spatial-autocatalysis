@@ -1,0 +1,181 @@
+"""YAML world configuration for the JvN Visual Lab.
+
+A config file describes a whole experiment so it can be run with
+``jvnlab run world.yaml`` without any other flags. See :func:`template` for the schema;
+``jvnlab new-config world.yaml`` writes a fully-commented starter file.
+
+The loader normalises everything into a plain dict of keyword arguments for
+``viewer.app.launch`` (plus a ``random_spec`` when in random mode).
+"""
+
+from __future__ import annotations
+
+import os
+
+import numpy as np
+
+from .states import NAMES, N_STATES
+
+_BUNDLED_PATTERN = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+    "assets", "patterns", "small-JvN-self-replicator.rle",
+)
+
+
+def _parse_state_set(spec):
+    """Parse a per-state selection into (states, weights).
+
+    Accepts a list of state ints (equal weight), or a dict {state: bool|number}.
+    Returns (list_of_states, list_of_weights) or None if nothing is enabled.
+    """
+    if spec is None:
+        return None
+    states: list[int] = []
+    weights: list[float] = []
+    if isinstance(spec, list):
+        for s in spec:
+            states.append(int(s))
+            weights.append(1.0)
+    elif isinstance(spec, dict):
+        for k, v in spec.items():
+            s = int(k)
+            if isinstance(v, bool):
+                if v:
+                    states.append(s)
+                    weights.append(1.0)
+            else:
+                w = float(v)
+                if w > 0:
+                    states.append(s)
+                    weights.append(w)
+    else:
+        raise ValueError("state set must be a list of states or a {state: on/off} map")
+    for s in states:
+        if not (0 <= s < N_STATES):
+            raise ValueError(f"state {s} out of range 0..{N_STATES - 1}")
+    if not states:
+        return None
+    return states, weights
+
+
+def _init_weights(init: dict) -> np.ndarray | None:
+    """Build a length-29 probability vector for the random soup, or None for pattern
+    mode / uniform default."""
+    if "weights" in init and init["weights"] is not None:
+        parsed = _parse_state_set(init["weights"])
+        if parsed is None:
+            raise ValueError("init.weights enables no states")
+        states, ws = parsed
+        vec = np.zeros(N_STATES)
+        for s, w in zip(states, ws):
+            vec[s] = w
+        return vec
+    null_p = init.get("null_probability", init.get("ground", None))
+    if null_p is not None:
+        p = float(null_p)
+        if not (0.0 <= p <= 1.0):
+            raise ValueError("null_probability must be between 0 and 1")
+        return np.array([p] + [(1.0 - p) / (N_STATES - 1)] * (N_STATES - 1))
+    return None  # uniform over all 29
+
+
+def load(path: str) -> dict:
+    """Load a YAML config and return kwargs for ``viewer.app.launch``."""
+    import yaml
+
+    with open(path, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f) or {}
+
+    world = raw.get("world", {}) or {}
+    width = int(world.get("width", 160))
+    height = int(world.get("height", 120))
+
+    init = raw.get("init", {}) or {}
+    mode = str(init.get("mode", "random")).lower()
+    seed = init.get("seed", None)
+
+    kwargs: dict = {}
+    if mode in ("selfrep", "pattern", "replicator"):
+        kwargs["pattern_path"] = init.get("pattern") or _BUNDLED_PATTERN
+        kwargs["random_spec"] = None
+    elif mode == "random":
+        kwargs["pattern_path"] = None
+        weights = _init_weights(init)
+        kwargs["random_spec"] = {
+            "shape": (height, width),
+            "weights": None if weights is None else weights.tolist(),
+            "seed": seed,
+        }
+    else:
+        raise ValueError(f"init.mode must be 'random' or 'selfrep', got {mode!r}")
+
+    inj = raw.get("injection", {}) or {}
+    if inj.get("enabled", False):
+        from .viewer.app import RANDOM_INJECT, inward_state
+
+        edge = str(inj.get("edge", "left")).lower()
+        if edge not in ("left", "right", "top", "bottom"):
+            raise ValueError(f"injection.edge must be left/right/top/bottom, got {edge!r}")
+        kwargs["inject_edge"] = edge
+        kwargs["inject_period"] = int(inj.get("period", 3))
+        parsed = _parse_state_set(inj.get("states"))
+        if parsed is None:
+            kwargs["inject_state"] = inward_state(edge)  # default fixed
+            kwargs["inject_pool"] = None
+            kwargs["inject_weights"] = None
+        else:
+            states, ws = parsed
+            if len(states) == 1:
+                kwargs["inject_state"] = states[0]
+                kwargs["inject_pool"] = None
+                kwargs["inject_weights"] = None
+            else:
+                kwargs["inject_state"] = RANDOM_INJECT
+                kwargs["inject_pool"] = states
+                uniform = all(w == ws[0] for w in ws)
+                kwargs["inject_weights"] = None if uniform else ws
+    return kwargs
+
+
+def template() -> str:
+    """Return a fully-commented starter YAML config as a string."""
+    lines = [
+        "# JvN Visual Lab world config.  Run with:  jvnlab run world.yaml",
+        "",
+        "world:",
+        "  width: 200",
+        "  height: 120",
+        "",
+        "init:",
+        "  # mode: 'random' (soup) or 'selfrep' (the known self-replicator pattern)",
+        "  mode: random",
+        "  seed: null              # int for reproducibility, or null",
+        "  pattern: null           # selfrep mode: path to an RLE, or null = bundled replicator",
+        "  # random mode: fraction of null/ground (state 0); the rest is split flatly",
+        "  # over the 28 non-ground states.  Ignored if 'weights' is set below.",
+        "  null_probability: 0.9",
+        "  # weights: optional explicit soup distribution {state: relative_weight}.",
+        "  #   Overrides null_probability.  States not listed get weight 0.",
+        "  weights: null",
+        "",
+        "injection:",
+        "  enabled: true",
+        "  edge: left              # left | right | top | bottom",
+        "  period: 3               # inject a pulse every N ticks (pulse it; don't hold)",
+        "  # states to inject: each pulse draws a random cell from the states set to true",
+        "  # (equal probability).  Set exactly one true for a fixed injector.  You can also",
+        "  # give a number instead of true/false to weight it.",
+        "  states:",
+    ]
+    for s in range(N_STATES):
+        # default: enable the 8 ordinary transmission states (9..16). Keys must be
+        # left-aligned (consistent indentation) or YAML rejects the mapping.
+        on = "true" if 9 <= s <= 16 else "false"
+        entry = f"{s}: {on}"
+        lines.append(f"    {entry:<12}# {NAMES.get(s, '?')}")
+    return "\n".join(lines) + "\n"
+
+
+def write_template(path: str) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(template())

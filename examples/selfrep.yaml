@@ -1,0 +1,9 @@
+# Run the known small self-replicator (Redstoneboi, period 221,693).
+world: {width: 400, height: 60}   # unused in selfrep mode (pattern sets its own size)
+
+init:
+  mode: selfrep
+  pattern: null        # null = bundled small-JvN-self-replicator.rle
+
+injection:
+  enabled: false

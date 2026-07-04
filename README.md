@@ -41,11 +41,41 @@ pip install -e ".[dev]"
 
 jvnlab view                 # option 1: run the known self-replicator
 jvnlab view --random        # option 2: random soup (equiprobable over all 29 states)
+jvnlab new-config world.yaml   # write a commented config you can edit
+jvnlab run world.yaml          # run an experiment fully described by a config
 jvnlab build-lut            # (re)build and cache the transition LUT
 jvnlab snapshot -n 3 -o f.png   # render a frame headlessly to a PNG
 
 pytest                      # run the test suite (incl. Golly parity)
 ```
+
+### Config files (recommended for iterating)
+
+Rather than remembering flags, describe a whole experiment in a YAML file and run it with
+`jvnlab run world.yaml`. Generate a fully-commented starter with `jvnlab new-config`:
+
+```yaml
+world: {width: 200, height: 120}
+
+init:
+  mode: random            # 'random' soup, or 'selfrep' for the known replicator
+  seed: null
+  null_probability: 0.9   # fraction of null/ground; rest split flatly over 28 states
+  # weights: {0: 90, 9: 1, 10: 1}   # or an explicit soup distribution instead
+
+injection:
+  enabled: true
+  edge: left              # left | right | top | bottom
+  period: 3               # pulse every N ticks
+  states:                 # yes/no (or a weight) per state; each pulse draws one
+    9: true               #   from the enabled set. One enabled -> fixed injector.
+    10: true
+    13: true
+    # ... all 29 states are listed in the generated template, with names
+```
+
+The generated template lists all 29 states with their names as comments, so you can flip
+`true`/`false` (or give a number to weight it) without looking anything up.
 
 ### Random initialization
 

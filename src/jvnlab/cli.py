@@ -92,6 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     _add_random_args(v)
     _add_inject_args(v)
 
+    r = sub.add_parser("run", help="launch the viewer from a YAML world config")
+    r.add_argument("config", help="path to a YAML config (see 'jvnlab new-config')")
+
+    nc = sub.add_parser("new-config", help="write a commented starter YAML config")
+    nc.add_argument("path", nargs="?", default="world.yaml")
+
     sub.add_parser("build-lut", help="(re)build and cache the transition LUT")
 
     s = sub.add_parser("snapshot", help="render one frame headless to a PNG")
@@ -102,6 +108,18 @@ def main(argv: list[str] | None = None) -> int:
     _add_inject_args(s)
 
     args = parser.parse_args(argv)
+
+    if args.cmd == "new-config":
+        from . import config
+        config.write_template(args.path)
+        print(f"wrote {args.path}")
+        return 0
+
+    if args.cmd == "run":
+        from . import config
+        from .viewer.app import launch
+        launch(**config.load(args.config))
+        return 0
 
     if args.cmd == "build-lut":
         from .lut import load_lut
