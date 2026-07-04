@@ -33,11 +33,29 @@ def _add_random_args(sp) -> None:
 def _add_inject_args(sp) -> None:
     sp.add_argument("--inject", choices=["left", "right", "top", "bottom"], default=None,
                     help="pump a pulse train of a state in from this edge")
-    sp.add_argument("--inject-state", type=int, default=None,
-                    help="state (0..28) to inject; default is the inward-pointing "
-                         "excited special-transmission state for the chosen edge")
+    sp.add_argument("--inject-state", type=str, default=None,
+                    help="what to inject: a state 0..28; 'random' (each cell drawn from "
+                         "the 8 ordinary transmission states 9..16, N/E/W/S quiescent and "
+                         "excited); or a comma-list of states to draw from randomly. "
+                         "Default is the inward excited special-transmission state.")
     sp.add_argument("--inject-period", type=int, default=3,
                     help="inject a pulse every N ticks (default 3; do not hold constant)")
+
+
+def _parse_inject_state(s):
+    """Return (inject_state, inject_pool). state=-1 signals random draw from pool."""
+    from .viewer.app import RANDOM_INJECT, DEFAULT_INJECT_POOL
+    if s is None:
+        return None, None
+    s = s.strip().lower()
+    if s in ("random", "rand", "r"):
+        return RANDOM_INJECT, DEFAULT_INJECT_POOL
+    if "," in s:
+        pool = [int(x) for x in s.split(",") if x.strip() != ""]
+        if not pool:
+            raise SystemExit("--inject-state pool is empty")
+        return RANDOM_INJECT, pool
+    return int(s), None
 
 
 def _random_spec(args) -> dict | None:
@@ -94,9 +112,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "view":
         from .viewer.app import launch
         spec = _random_spec(args)
+        istate, ipool = _parse_inject_state(args.inject_state)
         launch(
             pattern_path=None if spec else args.pattern, random_spec=spec,
-            inject_edge=args.inject, inject_state=args.inject_state,
+            inject_edge=args.inject, inject_state=istate, inject_pool=ipool,
             inject_period=args.inject_period,
         )
         return 0
@@ -105,12 +124,13 @@ def main(argv: list[str] | None = None) -> int:
         import numpy as np
         from .viewer.app import launch
         spec = _random_spec(args)
+        istate, ipool = _parse_inject_state(args.inject_state)
         arr = launch(
             pattern_path=None if spec else args.pattern,
             headless_frames=max(1, args.frames),
             save_png=args.out,
             random_spec=spec,
-            inject_edge=args.inject, inject_state=args.inject_state,
+            inject_edge=args.inject, inject_state=istate, inject_pool=ipool,
             inject_period=args.inject_period,
         )
         print(f"wrote {args.out} ({np.asarray(arr).shape})")

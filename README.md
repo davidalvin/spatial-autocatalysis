@@ -70,17 +70,30 @@ a short cycle. The injector pumps a **pulse train of an excited transmission sta
 inward** from one edge — the one thing that both propagates and drives construction:
 
 ```bash
-jvnlab view --random --ground 0.85 --inject left                 # default: special-E* every 3 ticks
-jvnlab view --random --ground 0.9 --inject top --inject-period 5
-jvnlab view --random --inject left --inject-state 13             # ordinary-E* instead
+jvnlab view --random --ground 0.9 --inject left --inject-state random   # varied signals
+jvnlab view --random --ground 0.85 --inject left                       # fixed special-E*
+jvnlab view --random --inject left --inject-state 13                    # fixed ordinary-E*
+jvnlab view --random --inject top --inject-state "9,10,11,12"           # random from a pool
 ```
 
-The default injected state is the **inward-pointing excited special-transmission** state
-for the chosen edge (state 21 from the left, 24 from the top, etc.) — empirically the best
-at stirring up sustained activity. **Pulse it, don't hold it**: constant injection just
-saturates the neighbour into a confluent state and stalls, so `--inject-period` defaults to
-3. In the viewer: **`i`** toggles the injector, **`k`** cycles the injected state, and
-**`9`/`0`** shorten/lengthen the period.
+`--inject-state` accepts a single state (0..28), **`random`** (each injected cell drawn
+from the 8 ordinary transmission states 9..16 — N/E/W/S quiescent and excited), or a
+comma-list of states to draw from. The default (no `--inject-state`) is the inward-pointing
+excited special-transmission state for the edge. **`random` tends to be the most
+interesting**: a single fixed inward state mostly churns/annihilates at the injection
+column, whereas a random mix of directions sends signals traveling *across* the whole field
+and grows a spreading territory of transmission wires and confluent junctions.
+
+**Pulse it, don't hold it**: constant injection just saturates the neighbour into a
+confluent state and stalls, so `--inject-period` defaults to 3. In the viewer: **`i`**
+toggles the injector, **`k`** cycles the injected state (random pool first, then fixed
+options), and **`9`/`0`** shorten/lengthen the period.
+
+> Note: JvN29 is an *engineered* universal-constructor automaton, not a self-organizing
+> one — it has no mobile patterns and construction needs precise pulse codes, so random
+> soups don't spontaneously evolve replicators (unlike a substrate such as BFF). Injection
+> makes the soup *active and structured*, but "life from noise" is out of scope for this
+> rule; see the roadmap.
 
 ### Reading the display
 

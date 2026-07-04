@@ -51,6 +51,13 @@ def inward_state(edge: str, family: str = "special") -> int:
     return base + _INWARD_DIR[edge]
 
 
+# sentinel for inject_state: draw each injected cell randomly from inject_pool
+RANDOM_INJECT = -1
+# default random pool: the 8 ordinary transmission states, all 4 directions,
+# quiescent (9..12) and excited (13..16) -- "NWES arrows + NWES excited".
+DEFAULT_INJECT_POOL = list(range(9, 17))
+
+
 class Viewer:
     def __init__(
         self,
@@ -62,6 +69,7 @@ class Viewer:
         inject_edge: str | None = None,
         inject_state: int | None = None,
         inject_period: int = 3,
+        inject_pool: list[int] | None = None,
     ):
         import pygame
 
@@ -70,14 +78,17 @@ class Viewer:
         self._initial = initial_grid.copy()
         # if set, `n` re-rolls a fresh soup: {"shape", "weights", "seed"}
         self.random_spec = random_spec
-        # edge injector: pump a pulse train of a state into one edge every N ticks
+        # edge injector: pump a pulse train of a state into one edge every N ticks.
+        # inject_state == RANDOM_INJECT (-1) draws each cell from inject_pool.
         self.inject_on = inject_edge is not None
         self.inject_edge = inject_edge or "left"
         self.inject_period = max(1, inject_period)
         self.inject_state = (
             inject_state if inject_state is not None else inward_state(self.inject_edge)
         )
+        self.inject_pool = inject_pool or DEFAULT_INJECT_POOL
         self._inject_cells = None
+        self._inject_rng = np.random.default_rng()
         self.width = width
         self.height = height
         self.palette_name = "semantic"
@@ -132,7 +143,11 @@ class Viewer:
         xs = self._inject_cells[:, 0] - ox
         ys = self._inject_cells[:, 1] - oy
         m = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
-        g[ys[m], xs[m]] = self.inject_state
+        yi, xi = ys[m], xs[m]
+        if self.inject_state == RANDOM_INJECT:
+            g[yi, xi] = self._inject_rng.choice(self.inject_pool, size=len(xi))
+        else:
+            g[yi, xi] = self.inject_state
 
     def _advance(self, n: int) -> None:
         """Advance n ticks, pumping the edge every ``inject_period`` ticks and recording
@@ -203,8 +218,11 @@ class Viewer:
             f"view {'EVENTS' if self.event_mode else self.palette_name}  zoom {self.camera.zoom:.2f}",
         ]
         if self.inject_on:
-            nm = NAMES.get(self.inject_state, "?")
-            lines.append(f"inject {self.inject_edge} {self.inject_state}:{nm} /{self.inject_period}")
+            if self.inject_state == RANDOM_INJECT:
+                what = f"rand[{min(self.inject_pool)}-{max(self.inject_pool)}]"
+            else:
+                what = f"{self.inject_state}:{NAMES.get(self.inject_state, '?')}"
+            lines.append(f"inject {self.inject_edge} {what} /{self.inject_period}")
         pad = 6
         surfs = [self.big.render(t, True, (235, 235, 240)) for t in lines]
         bw = max(s.get_width() for s in surfs) + 2 * pad
@@ -294,9 +312,10 @@ class Viewer:
             self._recompute_inject_cells()
 
     def _cycle_inject_state(self) -> None:
-        """Cycle the injected state: inward special, inward ordinary, then the other
-        three inward-ish excited directions for experimentation."""
+        """Cycle the injected state: random pool first, then inward special/ordinary,
+        then the individual excited directions for experimentation."""
         candidates = [
+            RANDOM_INJECT,
             inward_state(self.inject_edge, "special"),
             inward_state(self.inject_edge, "ordinary"),
         ] + [s for s in (13, 14, 15, 16, 21, 22, 23, 24)]
@@ -415,6 +434,7 @@ def launch(
     inject_edge: str | None = None,
     inject_state: int | None = None,
     inject_period: int = 3,
+    inject_pool: list[int] | None = None,
 ):
     """Launch the viewer.
 
@@ -439,6 +459,7 @@ def launch(
     viewer = Viewer(
         world, grid, random_spec=random_spec,
         inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
+        inject_pool=inject_pool,
     )
 
     if headless_frames > 0:
