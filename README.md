@@ -3,8 +3,8 @@
 > **📄 Research summary → [`paper/SUMMARY.md`](paper/SUMMARY.md)** — *Can the spontaneous-autocatalysis
 > intuition from BFF-style program soups survive the move to an open 2D cellular automaton?* A
 > 2-million-tick noise-driven study of JvN29, with figures. Full write-up:
-> [`paper/paper.html`](paper/paper.html) · [`paper/paper.pdf`](paper/paper.pdf) ·
-> single-file-with-animations [`paper/paper_standalone.html`](paper/paper_standalone.html).
+> [`paper/paper.html`](paper/paper.html) · single-file-with-animations
+> [`paper/paper_standalone.html`](paper/paper_standalone.html) (PDF version coming soon).
 
 The rest of this README documents the **simulator** the study is built on.
 

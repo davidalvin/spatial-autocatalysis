@@ -1,8 +1,8 @@
 # Spatial Autocatalysis — a noise-driven probe of von Neumann's 29-state CA
 
-**A short summary of the work. The full write-up is in [`paper.html`](paper.html) /
-[`paper.pdf`](paper.pdf); a single self-contained file with the animations is
-[`paper_standalone.html`](paper_standalone.html).**
+**A short summary of the work. The full write-up is in [`paper.html`](paper.html); a single
+self-contained file with the animations is [`paper_standalone.html`](paper_standalone.html).
+(PDF version coming soon.)**
 
 ## Motivation
 

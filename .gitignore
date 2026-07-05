@@ -18,3 +18,6 @@ scratch_*.out
 
 # paper figures are tracked despite the global *.png ignore above
 !paper/figures/*.png
+
+# PDF isn't ready to publish yet (HTML/standalone HTML still are)
+paper/paper.pdf
