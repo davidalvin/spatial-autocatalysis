@@ -114,6 +114,9 @@ class Recorder:
         self._write_meta()
 
         self.frames: list[tuple[int, str]] = []  # (tick, png path)
+        # per-tick native-resolution frames for the end-of-run closeup animation
+        self.closeup_ms = max(20, int(spec.get("closeup_ms", 50)))
+        self.closeup: list[np.ndarray] = []
         self._next_frame_tick = 0
         self._csv = open(os.path.join(self.dir, "metrics.csv"), "w", encoding="utf-8")
         self._csv.write(
@@ -144,6 +147,11 @@ class Recorder:
         img.save(path)
         self.frames.append((world.tick, path))
         self._next_frame_tick = (world.tick // self.every + 1) * self.every
+
+    def capture_closeup(self, world) -> None:
+        """Buffer a native-resolution (1 px per cell) frame for closeup.gif: a per-tick
+        animation of the final stretch, meant to be zoomed into to watch structures."""
+        self.closeup.append(PALETTES["semantic"][world.grid].copy())
 
     def log_metrics(self, tick: int, ratio: float, freqs: np.ndarray) -> None:
         row = f"{tick},{'' if np.isnan(ratio) else f'{ratio:.6f}'},"
@@ -180,6 +188,10 @@ class Recorder:
             self._write_gif()
         except Exception as e:  # a broken gif must not lose the rest of the run
             print(f"[recorder] gif failed: {e}")
+        try:
+            self._write_closeup_gif()
+        except Exception as e:
+            print(f"[recorder] closeup gif failed: {e}")
         try:
             self._write_charts_and_pdf()
         except Exception as e:
@@ -218,6 +230,30 @@ class Recorder:
         out[0].save(
             os.path.join(self.dir, "run.gif"), save_all=True, append_images=out[1:],
             duration=self.gif_ms, loop=0, optimize=True,
+        )
+
+    def _write_closeup_gif(self) -> None:
+        if len(self.closeup) < 2:
+            return
+        from PIL import Image
+
+        # native resolution and no labels: every pixel is one cell, so the viewer can
+        # zoom in and watch individual structures tick by tick
+        h = max(f.shape[0] for f in self.closeup)
+        w = max(f.shape[1] for f in self.closeup)
+        out = []
+        for f in self.closeup:
+            if f.shape[:2] != (h, w):  # world grew mid-capture: centre on canvas
+                canvas = np.empty((h, w, 3), dtype=np.uint8)
+                canvas[:] = _BG
+                y0 = (h - f.shape[0]) // 2
+                x0 = (w - f.shape[1]) // 2
+                canvas[y0 : y0 + f.shape[0], x0 : x0 + f.shape[1]] = f
+                f = canvas
+            out.append(Image.fromarray(f, "RGB"))
+        out[0].save(
+            os.path.join(self.dir, "closeup.gif"), save_all=True,
+            append_images=out[1:], duration=self.closeup_ms, loop=0, optimize=True,
         )
 
     def _load_csv(self):

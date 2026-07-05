@@ -1,0 +1,64 @@
+# JvN29 phase-1 campaign for the paper "From Program Soups to Spatial Automata".
+# Run with:  jvnlab batch experiments/jvn29-phase1.yaml
+# Resumable: complete experiments are skipped; pending/failed/crashed are retried.
+#
+# Conditions (paper sections 7-10):
+#   e01        baseline           random seed, no ongoing noise    (does it freeze?)
+#   e02-e05    full mutation      all-29-state mutation rate sweep (Fig 4)
+#   e06-e08    excitation-only    "electron" noise rate sweep      (east-arrow bias?)
+#   e09-e10    mixed              excitation + low-rate full mutation background
+
+defaults:
+  max_ticks: 2000000
+  width: 200
+  height: 200
+  null_probability: 0.9
+  metrics_every: 1000
+  snapshot_every: 100000
+  closeup_frames: 200
+  closeup_gif_ms: 50
+  gif_ms: 250
+  runs_dir: runs
+
+experiments:
+- name: e01-baseline
+  seed: 101
+  status: pending
+- name: e02-mut-1e-6
+  seed: 102
+  mutation_rate: 1.0e-6
+  status: pending
+- name: e03-mut-1e-5
+  seed: 103
+  mutation_rate: 1.0e-5
+  status: pending
+- name: e04-mut-1e-4
+  seed: 104
+  mutation_rate: 1.0e-4
+  status: pending
+- name: e05-mut-1e-3
+  seed: 105
+  mutation_rate: 1.0e-3
+  status: pending
+- name: e06-exc-1e-5
+  seed: 106
+  excitation_rate: 1.0e-5
+  status: pending
+- name: e07-exc-1e-4
+  seed: 107
+  excitation_rate: 1.0e-4
+  status: pending
+- name: e08-exc-1e-3
+  seed: 108
+  excitation_rate: 1.0e-3
+  status: pending
+- name: e09-mix-lo
+  seed: 109
+  mutation_rate: 1.0e-6
+  excitation_rate: 1.0e-4
+  status: pending
+- name: e10-mix-hi
+  seed: 110
+  mutation_rate: 1.0e-5
+  excitation_rate: 1.0e-4
+  status: pending

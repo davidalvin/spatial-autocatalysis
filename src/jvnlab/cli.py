@@ -98,6 +98,13 @@ def main(argv: list[str] | None = None) -> int:
     nc = sub.add_parser("new-config", help="write a commented starter YAML config")
     nc.add_argument("path", nargs="?", default="world.yaml")
 
+    b = sub.add_parser("batch",
+                       help="run a manifest of recorded experiments (resumable)")
+    b.add_argument("manifest", help="campaign YAML (see src/jvnlab/batch.py docstring)")
+    b.add_argument("--jobs", type=int, default=4,
+                   help="parallel worker processes (default 4)")
+    b.add_argument("--only", default=None, help="run just this experiment name")
+
     sub.add_parser("build-lut", help="(re)build and cache the transition LUT")
 
     s = sub.add_parser("snapshot", help="render one frame headless to a PNG")
@@ -120,6 +127,10 @@ def main(argv: list[str] | None = None) -> int:
         from .viewer.app import launch
         launch(**config.load(args.config))
         return 0
+
+    if args.cmd == "batch":
+        from .batch import run_batch
+        return run_batch(args.manifest, jobs=args.jobs, only=args.only)
 
     if args.cmd == "build-lut":
         from .lut import load_lut

@@ -32,7 +32,8 @@ import numpy as np
 
 from ..metrics import MetricsTracker
 from ..palettes import EVENT_COLORS, PALETTES
-from ..states import EXCITE_MAP, NAMES
+from ..noise import Noise
+from ..states import NAMES
 from ..world import World, random_grid
 from . import glyphs
 from .camera import Camera
@@ -119,28 +120,13 @@ class Viewer:
             self.inject_weights = wv / wv.sum()
         self._inject_cells = None
         self._inject_rng = np.random.default_rng()
-        # random mutation: flip each cell to a random state with this per-tick probability
-        self.mutation_rate = mutation_rate
-        self.mutation_on = mutation_rate > 0
-        self.mutation_pool = np.array(
-            mutation_pool if mutation_pool else list(range(29)), dtype=np.uint8
+        # stochastic perturbations (random mutation + spontaneous excitation): shared
+        # with the headless batch runner so both apply identical noise semantics
+        self.noise = Noise(
+            mutation_rate=mutation_rate, mutation_pool=mutation_pool,
+            mutation_weights=mutation_weights, excite_rate=excite_rate,
+            excite_pool=excite_pool, excite_weights=excite_weights,
         )
-        self.mutation_weights = None
-        if mutation_weights is not None:
-            mw = np.asarray(mutation_weights, dtype=float)
-            self.mutation_weights = mw / mw.sum()
-        self._mut_rng = np.random.default_rng()
-        # spontaneous excitation ("electron" noise): quiescent excitable cells fire in
-        # place via EXCITE_MAP. Per-state per-tick probability = rate * weight.
-        self.excite_rate = excite_rate
-        self.excite_on = excite_rate > 0
-        self.excite_pool = list(excite_pool) if excite_pool else sorted(EXCITE_MAP)
-        self.excite_weights = list(excite_weights) if excite_weights else None
-        self._excite_p = self._build_excite_p()
-        self._excite_map = np.arange(29, dtype=np.uint8)
-        for src, dst in EXCITE_MAP.items():
-            self._excite_map[src] = dst
-        self._exc_rng = np.random.default_rng()
         self.width = width
         self.height = height
         self.palette_name = "semantic"
@@ -221,56 +207,13 @@ class Viewer:
         else:
             g[yi, xi] = self.inject_state
 
-    def _mutate(self) -> None:
-        """Flip cells to a random state with probability ``mutation_rate`` each tick,
-        within the active bounding box so it shakes existing structure rather than
-        seeding noise across the empty plane."""
-        if not (self.mutation_on and self.mutation_rate > 0):
-            return
-        bb = self.world.active_bbox()
-        if bb.empty:
-            return
-        # mutate strictly within the current active box: flips existing structure without
-        # seeding isolated noise in the empty margin (which would grow the grid forever).
-        sub = self.world.grid[bb.y0 : bb.y1 + 1, bb.x0 : bb.x1 + 1]  # view
-        mask = self._mut_rng.random(sub.shape) < self.mutation_rate
-        k = int(mask.sum())
-        if k:
-            sub[mask] = self._mut_rng.choice(
-                self.mutation_pool, size=k, p=self.mutation_weights
-            )
-
-    def _build_excite_p(self) -> np.ndarray:
-        """Per-state per-tick excitation probability vector (length 29): rate * weight
-        for each enabled excitable state, 0 elsewhere."""
-        p = np.zeros(29)
-        ws = self.excite_weights or [1.0] * len(self.excite_pool)
-        for s, w in zip(self.excite_pool, ws):
-            p[s] = self.excite_rate * w
-        return p
-
-    def _excite(self) -> None:
-        """Spontaneously excite excitable cells in place ("electron injection"): arrows
-        keep their direction, confluents get the pending bit. Unlike ``_mutate`` this
-        never rewrites structure -- it only fires what is already there."""
-        if not (self.excite_on and self.excite_rate > 0):
-            return
-        bb = self.world.active_bbox()
-        if bb.empty:
-            return
-        sub = self.world.grid[bb.y0 : bb.y1 + 1, bb.x0 : bb.x1 + 1]  # view
-        mask = self._exc_rng.random(sub.shape) < self._excite_p[sub]
-        if mask.any():
-            sub[mask] = self._excite_map[sub[mask]]
-
     def _advance(self, n: int) -> None:
         """Advance n ticks: inject on period, mutate, excite, then step; record events
         only on the final tick (that's what the overlay displays)."""
         for i in range(n):
             if self.inject_on and self.world.tick % self.inject_period == 0:
                 self._inject()
-            self._mutate()
-            self._excite()
+            self.noise.apply(self.world)
             self.world.step(record_events=(i == n - 1))
         if self.recorder is not None:
             self.recorder.maybe_snapshot(self.world)
@@ -341,10 +284,10 @@ class Viewer:
             else:
                 what = f"{self.inject_state}:{NAMES.get(self.inject_state, '?')}"
             lines.append(f"inject {self.inject_edge} {what} /{self.inject_period}")
-        if self.mutation_on and self.mutation_rate > 0:
-            lines.append(f"mutate {self.mutation_rate:.1e}/cell/tick")
-        if self.excite_on and self.excite_rate > 0:
-            lines.append(f"excite {self.excite_rate:.1e}/cell/tick")
+        if self.noise.mutation_on and self.noise.mutation_rate > 0:
+            lines.append(f"mutate {self.noise.mutation_rate:.1e}/cell/tick")
+        if self.noise.excite_on and self.noise.excite_rate > 0:
+            lines.append(f"excite {self.noise.excite_rate:.1e}/cell/tick")
         pad = 6
         surfs = [self.big.render(t, True, (235, 235, 240)) for t in lines]
         bw = max(s.get_width() for s in surfs) + 2 * pad
@@ -510,14 +453,14 @@ class Viewer:
             elif ev.key == pg.K_0:
                 self.inject_period += 1
             elif ev.key == pg.K_m:
-                if self.mutation_rate <= 0:
-                    self.mutation_rate = 0.001  # sensible default when toggled on live
-                self.mutation_on = not self.mutation_on
+                if self.noise.mutation_rate <= 0:
+                    self.noise.mutation_rate = 0.001  # sensible default when toggled on
+                self.noise.mutation_on = not self.noise.mutation_on
             elif ev.key == pg.K_x:
-                if self.excite_rate <= 0:
-                    self.excite_rate = 0.001  # sensible default when toggled on live
-                    self._excite_p = self._build_excite_p()
-                self.excite_on = not self.excite_on
+                if self.noise.excite_rate <= 0:
+                    self.noise.excite_rate = 0.001  # sensible default when toggled on
+                    self.noise.refresh_excite()
+                self.noise.excite_on = not self.noise.excite_on
             elif ev.key == pg.K_l:
                 self.show_legend = not self.show_legend
             elif ev.key == pg.K_g:

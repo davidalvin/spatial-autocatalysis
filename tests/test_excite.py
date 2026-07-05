@@ -26,7 +26,7 @@ def test_excite_fires_only_excitable_cells():
     grid = np.zeros((3, 5), dtype=np.uint8)
     grid[1, 0], grid[1, 1], grid[1, 2], grid[1, 3] = 9, 18, 25, 13
     v = _make_viewer(grid, excite_rate=1.0)
-    v._excite()
+    v.noise.excite(v.world)
     bb = v.world.active_bbox()  # bbox hugs the nonzero cells
     row = v.world.grid[bb.y0, bb.x0 : bb.x0 + 4]
     assert list(row) == [13, 22, 26, 13]
@@ -37,7 +37,7 @@ def test_excite_pool_restricts_sources():
     grid = np.zeros((3, 3), dtype=np.uint8)
     grid[1, 0], grid[1, 1] = 9, 25
     v = _make_viewer(grid, excite_rate=1.0, excite_pool=[25])
-    v._excite()
+    v.noise.excite(v.world)
     bb = v.world.active_bbox()
     row = v.world.grid[bb.y0, bb.x0 : bb.x0 + 2]
     assert list(row) == [9, 26]  # arrow untouched, confluent fired

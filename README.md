@@ -153,6 +153,24 @@ A recorded random run with `seed: null` gets a concrete seed pinned automaticall
 sampled while recording, even if the live metrics window is disabled. Live resets
 (`r`/`n`) are logged in `meta.json`.
 
+### Batch experiment campaigns (`jvnlab batch`)
+
+For systematic studies, describe a whole campaign in a manifest YAML (see
+`experiments/jvn29-phase1.yaml`) and run it headless:
+
+```
+jvnlab batch experiments/jvn29-phase1.yaml [--jobs 4] [--only e04-mut-1e-4]
+```
+
+Each experiment is one recorded run (full folder as above, plus `closeup.gif`: a
+per-tick, native-resolution animation of the final `closeup_frames` ticks — zoom in
+to watch individual structures). Experiments run in parallel worker processes with
+pinned seeds. The manifest tracks `status` / `run_dir` / `wall_seconds` per entry
+and is rewritten atomically after every change, so if a campaign dies you just rerun
+the same command: completed experiments are skipped, the rest are retried. A
+`summary.csv` across all completed runs (compression ratios over time, final
+state-group fractions) lands next to the manifest.
+
 ### Random initialization
 
 `--random` seeds the grid from a random soup instead of a pattern. Control the mix:
