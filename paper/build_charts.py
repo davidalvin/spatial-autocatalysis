@@ -65,13 +65,13 @@ fig, (axA, axB) = plt.subplots(
 # ---- Panel A: compression ratio over time --------------------------------
 for name, lab in RUNS:
     t, r = load_curve(name)
-    lw = 2.4 if name in ("e01-baseline", "e10-mix-hi") else 1.5
+    lw = 2.4 if name in ("e02-mut-1e-6", "e09-mix-lo") else 1.5
     axA.plot(t / 1000, r, color=LINE_COLORS[name], lw=lw,
              label=lab, zorder=3 if lw > 2 else 2)
 axA.set_xlabel("tick (thousands)")
-axA.set_ylabel("brotli ratio\n(higher = fuller / less compressible)")
-axA.set_title("A   Field fills and departs from empty ground", loc="left",
-              fontweight="bold", fontsize=12.5)
+axA.set_ylabel("brotli ratio\n(high = incompressible noise;  low = ordered / empty)")
+axA.set_title("A   One noise ceiling, one ordered floor, one slow erosion",
+              loc="left", fontweight="bold", fontsize=12.5)
 axA.grid(True, color="#eceef2", lw=0.8)
 axA.set_axisbelow(True)
 for s in ("top", "right"):
@@ -100,7 +100,7 @@ axB.set_yticks(y)
 axB.set_yticklabels(labels, fontsize=9)
 axB.set_xlim(0, 1)
 axB.set_xlabel("fraction of cells (final grid)")
-axB.set_title("B   What the field fills with", loc="left",
+axB.set_title("B   Final composition (2M ticks)", loc="left",
               fontweight="bold", fontsize=12.5)
 for s in ("top", "right", "left"):
     axB.spines[s].set_visible(False)

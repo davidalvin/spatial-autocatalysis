@@ -38,6 +38,14 @@ with open(os.path.join(ROOT, "experiments", "summary.csv")) as f:
         RATIO[r["name"]] = float(r["ratio_end"])
 
 
+def _tk(k):
+    """Format a tick count given in thousands: 200 -> '200k', 2000 -> '2M'."""
+    if k >= 1000:
+        m = k / 1000
+        return (f"{m:.1f}M".replace(".0M", "M"))
+    return f"{k}k"
+
+
 def font(sz):
     for p in [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -108,16 +116,16 @@ def build_hero():
 
 
 # ---------------------------------------------------------------------------
-# FIG 2 — evolution filmstrip of the richest run (t = 0 .. 200k)
+# FIG 2 — evolution filmstrip of the richest run (t = 0 .. 2M)
 # ---------------------------------------------------------------------------
 def build_evolution():
     name = "e10-mix-hi"
-    idxs = [0, 2, 4, 8, 14, 20]  # t = 0,20k,40k,80k,140k,200k (step=10k)
+    idxs = [0, 2, 5, 10, 15, 20]  # t = 0,200k,500k,1M,1.5M,2M (snapshot step=100k)
     cell = 300
     tiles = []
     for i in idxs:
         im = frame_at(name, i).resize((cell, cell), Image.NEAREST)
-        tiles.append(label_panel(im, f"t = {i*10}k", "", th=30))
+        tiles.append(label_panel(im, f"t = {_tk(i*100)}", "", th=30))
     w = tiles[0].size[0]
     h = tiles[0].size[1]
     strip = Image.new("RGB", (w * len(tiles) + 6 * (len(tiles) - 1), h), BG)
@@ -192,7 +200,7 @@ def build_parallel_gif():
             y = gap + r * (cell + lab_h)
             canvas.paste(per[i][k], (x, y))
             d.text((x + 3, y + cell + 3), f"{fam} {param}", font=font_r(13), fill=FG)
-        d.text((tw - 150, th - 20), f"t = {k*10}k", font=font(16), fill=ACCENT)
+        d.text((tw - 150, th - 20), f"t = {_tk(k*100)}", font=font(16), fill=ACCENT)
         out_frames.append(canvas)
     out_frames[0].save(
         os.path.join(FIG, "fig_parallel.gif"), save_all=True,

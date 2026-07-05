@@ -122,18 +122,22 @@
   construction-capable CA, using a rule-exact simulator (validated bit-for-bit against Golly).
   Because a deterministic JvN29 soup simply freezes, we drive it with several noise models —
   none, full random mutation, excitation-only ("spark") noise, and excitation plus low-rate
-  background variability — and track two label-free observables: grid compressibility and the
-  full 29-state composition over time. Noise reliably lifts the frozen soup into sustained,
-  visibly organized dynamical regimes: directional signal streams under excitation, and, under
-  mutation and mixed noise, persistent confluent-junction filaments that survive and recur for
-  the length of the run. What we do <em>not</em> observe is autocatalysis or self-replication.
-  We argue this is itself the informative result: in JvN29 a self-copying structure requires a
-  long, precisely-timed construction code, so the probability of assembling one by chance is
-  vanishingly small — precisely the property that BFF lacks, and precisely why autocatalysis is
-  "easy to find" there and hard here. The complexity of the copy operation, not the presence of
-  computation, appears to gate spontaneous autocatalysis. We close by proposing a comparative
-  screen of this noise-response instrument across other 2D automata spanning the
-  engineered-to-self-organizing spectrum.</p>
+  background variability — and track two label-free observables (grid compressibility and the
+  full 29-state composition) over a long, 2-million-tick horizon that lets each condition reach its
+  attractor. Noise reliably lifts the frozen soup into sustained, visibly organized activity, but
+  the long horizon reveals that every condition settles into one of just three simple fates:
+  it <em>freezes</em> (no noise); it <em>saturates into incompressible noise</em> (full mutation —
+  where, tellingly, all rates converge on one shared ceiling and the rate sets only the timescale);
+  or it <em>collapses into a degenerate ordered phase</em> (excitation drives the field into a
+  near-uniform one-directional "arrow monoculture"). Mixing the latter two merely walks between them
+  by erosion. No condition shows a sustained increasing-complexity trend, and — as expected — no
+  autocatalysis or self-replication. We argue this near-miss is itself the informative result: in
+  JvN29 a self-copying structure requires a long, precisely-timed construction code, so the
+  probability of assembling one by chance is vanishingly small — precisely the property that BFF
+  lacks, and precisely why autocatalysis is "easy to find" there and hard here. The complexity of
+  the copy operation, not the presence of computation, appears to gate spontaneous autocatalysis. We
+  close by proposing a comparative screen of this noise-response instrument across other 2D automata
+  spanning the engineered-to-self-organizing spectrum.</p>
   <p class="keywords"><b>Keywords:</b> cellular automata · von Neumann 29-state · autocatalysis ·
   self-replication · program soups · BFF · artificial life · open-ended evolution</p>
 </section>
@@ -141,13 +145,14 @@
 <!-- ============================== FIG 1 HERO ============================== -->
 <figure>
   <img src="figures/fig_hero.png" alt="Final state of the richest run with a closeup inset">
-  <figcaption><b>Figure 1.</b> A noise-driven JvN29 soup after 200,000 ticks
+  <figcaption><b>Figure 1.</b> A noise-driven JvN29 soup at 2,000,000 ticks
   (<code>mix-hi</code>: excitation 10<sup>&minus;4</sup> + mutation 10<sup>&minus;5</sup>,
   200&times;200 bounded grid). Color encodes state role: blue = transmission signal, magenta =
   special transmission, cyan/white = confluent junctions, green = construction, black = ground.
   A random soup that would otherwise freeze is instead held in a structured, active regime,
   threaded with persistent confluent filaments (inset, 4&times;). These are genuine sustained
-  dynamical structures — but, as we discuss, not self-replicating ones.</figcaption>
+  dynamical structures — but, as we discuss, an equilibrated standing pattern, not self-replicating
+  ones.</figcaption>
 </figure>
 
 <!-- ============================== 1. INTRO ============================== -->
@@ -340,26 +345,30 @@ sampled every 1,000 ticks, in the compression-as-complexity tradition:<sup class
   "interesting": a perfectly regular field also compresses, so a low ratio can mean order
   <em>or</em> emptiness, and we lean on composition and direct inspection for structural claims.</li>
   <li><b>29-state composition</b> over time — the fraction of cells in each state, grouped by
-  role. A static distribution is noise-bound; a distribution that shifts toward
-  special-transmission and confluent states means the rule is assembling the <em>ingredients</em>
-  of engineered structure.</li>
+  role. A static distribution is noise-bound; a shifting one means states are actually being
+  created and destroyed. We are careful <em>not</em> to equate the mere presence of
+  special-transmission or confluent cells with "structure" — as the results show, a high-entropy
+  mix contains all state types without any of them being spatially organized.</li>
 </ul>
 
 <p>The campaign is a single manifest of ten runs, executed headless with pinned seeds, sharing a
-200&times;200 bounded grid, a 90%-ground initial soup, and a 200,000-tick horizon — a deliberately
-short <em>shakedown</em> length chosen for fast iteration (a 10&times; campaign is under way; see
-§<a href="#s12">12</a>). The runs sweep the four noise conditions of §<a href="#s4">3</a>.</p>
+200&times;200 bounded grid, a 90%-ground initial soup, and a <b>2,000,000-tick horizon</b> (~46 min
+wall for all ten). This is 10&times; the initial shakedown length, and it changes the conclusions:
+several runs that still looked like they were "becoming interesting" at 200k are revealed, by 2M,
+to be settling into simple attractors. The runs sweep the four noise conditions of
+§<a href="#s4">3</a>.</p>
 
 <table>
   <thead><tr><th>Condition</th><th>Runs</th><th>Mutation &mu;</th><th>Excitation &epsilon;</th><th class="num">Final pop.</th><th class="num">Brotli (end)</th></tr></thead>
   <tbody>
-    <tr><td>none (control)</td><td>baseline</td><td>—</td><td>—</td><td class="num">5,100</td><td class="num">0.17</td></tr>
-    <tr><td>full mutation</td><td>4 runs</td><td>10<sup>&minus;6</sup>&ndash;10<sup>&minus;3</sup></td><td>—</td><td class="num">12.7k&ndash;34.8k</td><td class="num">0.29&ndash;0.46</td></tr>
-    <tr><td>excitation-only</td><td>3 runs</td><td>—</td><td>10<sup>&minus;5</sup>&ndash;10<sup>&minus;3</sup></td><td class="num">15.7k&ndash;26.0k</td><td class="num">0.13&ndash;0.17</td></tr>
-    <tr><td>mixed</td><td>2 runs</td><td>10<sup>&minus;6</sup>&ndash;10<sup>&minus;5</sup></td><td>10<sup>&minus;4</sup></td><td class="num">33.4k&ndash;37.9k</td><td class="num">0.21&ndash;0.37</td></tr>
+    <tr><td>none (control)</td><td>baseline</td><td>—</td><td>—</td><td class="num">5,100</td><td class="num">0.167</td></tr>
+    <tr><td>full mutation</td><td>4 runs</td><td>10<sup>&minus;6</sup>&ndash;10<sup>&minus;3</sup></td><td>—</td><td class="num">33.7k&ndash;34.8k</td><td class="num">0.453&ndash;0.459</td></tr>
+    <tr><td>excitation-only</td><td>3 runs</td><td>—</td><td>10<sup>&minus;5</sup>&ndash;10<sup>&minus;3</sup></td><td class="num">26.2k&ndash;26.7k</td><td class="num">0.119&ndash;0.176</td></tr>
+    <tr><td>mixed</td><td>2 runs</td><td>10<sup>&minus;6</sup>&ndash;10<sup>&minus;5</sup></td><td>10<sup>&minus;4</sup></td><td class="num">37.9k&ndash;38.8k</td><td class="num">0.349&ndash;0.377</td></tr>
   </tbody>
-  <caption><b>Table 1.</b> The ten-run shakedown campaign, grouped by noise condition. Full
-  per-run values are plotted in Figure&nbsp;5.</caption>
+  <caption><b>Table 1.</b> The ten-run campaign at the 2M-tick horizon, grouped by noise condition.
+  Note how tightly the four mutation runs agree (0.453–0.459): they share one attractor. Full
+  per-run trajectories are in Figure&nbsp;5.</caption>
 </table>
 
 <!-- ============================== EXPERIMENTS ============================== -->
@@ -371,13 +380,15 @@ short <em>shakedown</em> length chosen for fast iteration (a 10&times; campaign 
   <div class="row">Randomly initialize the grid; evolve deterministically under the exact rule;
   no perturbation after t = 0.</div>
   <span class="lab">Result</span>
-  <div class="row">Activity dies back almost immediately: annihilation dominates, the population
-  falls to ~5,100 scattered static cells, and the Brotli ratio sits pinned at its floor
-  (Fig.&nbsp;3, top-left; Fig.&nbsp;5A, gray). Nothing continues to explore new configurations.</div>
+  <div class="row">Activity dies back almost immediately and then <em>nothing ever happens again</em>:
+  the population settles at 5,100 static cells and the Brotli ratio is bit-identical (0.167) at
+  0.5M, 1M, and 2M ticks (Fig.&nbsp;3, top-left; Fig.&nbsp;5A, gray). The extra 1.8M ticks buy
+  literally no change.</div>
   <span class="lab">Interpretation</span>
   <div class="row">Random seeding alone is insufficient — by default JvN29 is <em>not</em> a program
-  soup. It has no ongoing mixing or mutation, so it freezes. This is the control every
-  perturbation is read against, and it confirms that any subsequent activity is noise-driven.</div>
+  soup. It has no ongoing mixing or mutation, so it freezes hard and stays frozen. This is the
+  control every perturbation is read against, and it confirms that any subsequent activity is
+  entirely noise-driven.</div>
 </div>
 
 <div class="exp">
@@ -386,17 +397,20 @@ short <em>shakedown</em> length chosen for fast iteration (a 10&times; campaign 
   <div class="row">Sparse random background; at each step each cell mutates to a random legal state
   with probability &mu;, swept 10<sup>&minus;6</sup>&rarr;10<sup>&minus;3</sup>.</div>
   <span class="lab">Result</span>
-  <div class="row">Freezing is prevented and structure appears: the field fills, and — crucially —
-  the <em>rarer</em> role states show up, with special-transmission and confluent cells reaching a
-  combined ~10–15% (Fig.&nbsp;5B), states the rule alone never generates from a soup. Small local
-  motifs and short-lived loops form. Compressibility climbs to a saturated ~0.45 by
-  &mu;&nbsp;=&nbsp;10<sup>&minus;5</sup>; higher rates add little, and the lowest rate is still
-  slowly climbing at t = 200k (Fig.&nbsp;5A).</div>
+  <div class="row"><b>The rate sets the timescale, not the destination.</b> All four mutation rates
+  converge to the <em>same</em> incompressible ceiling (Brotli ≈ 0.457) and the same composition
+  (Fig.&nbsp;5A, purples; Fig.&nbsp;5B). The lowest rate merely takes longer to get there: at 200k,
+  mut-1e-6 sat at 0.29 and looked like it was building something; by 2M it has reached 0.453 like
+  all the rest. The field does fill with a high-entropy mix that includes special-transmission
+  (~28%) and confluent (~11%) cells, but compression reports it as incompressible <em>noise</em>,
+  and glyph-level inspection (Fig.&nbsp;7, top) shows dense direction-mixed fabric with no spatial
+  order.</div>
   <span class="lab">Interpretation</span>
-  <div class="row">Full mutation supplies material in every state and direction at once, so it both
-  builds and erases structure continuously. It behaves more like constant damage-plus-repair than
-  like productive, cumulative exploration — active and structured, but with complexity that
-  plateaus rather than compounds.</div>
+  <div class="row">Full mutation has exactly one attractor — noise — and the rate only controls how
+  fast you fall into it. It supplies material in every state and direction at once, building and
+  erasing at the same rate, so the ingredients of structure are all <em>present</em> but never
+  <em>assembled</em>. This is the crisp, quotable version of the 200k-era hunch that mutation
+  "plateaus": at 2M we can see the plateau is a single shared fixed point.</div>
 </div>
 
 <div class="exp">
@@ -410,19 +424,21 @@ short <em>shakedown</em> length chosen for fast iteration (a 10&times; campaign 
   become excited; no new material is created (&epsilon; swept
   10<sup>&minus;5</sup>&rarr;10<sup>&minus;3</sup>).</div>
   <span class="lab">Result</span>
-  <div class="row">A visually distinct regime: horizontal streams of transmission signal sweeping
-  across the arena (Fig.&nbsp;3, bottom-left), with population roughly tripling over baseline. But
-  the composition is almost entirely <em>ordinary transmission</em> (Fig.&nbsp;5B, blue) —
-  special and confluent fractions stay near baseline. Notably the Brotli ratio can fall
-  <em>below</em> baseline (exc&nbsp;1e-4 &asymp; 0.13): directional streaming is highly regular and
-  <em>compressible</em>, a clean reminder that low ratio &ne; interesting structure. One minor,
-  purely rule-driven artifact: the arrows that appear are overwhelmingly East-pointing (the
-  East-facing transmission state is the shortest construction codeword, so random activation lands
-  there most often) — a byproduct of the decoding rule, not of the dynamics.</div>
+  <div class="row"><b>The field locks into a degenerate ordered phase: an "east-arrow monoculture."</b>
+  The composition collapses to ~60% one-directional ordinary transmission (Fig.&nbsp;5B, blue) —
+  ~59.5% of cells are East-pointing arrows — over an empty ground; special and confluent stay near
+  zero. Because a single-state lawn is highly regular, the Brotli ratio falls <em>below</em> baseline
+  (exc-1e-5: 0.119; exc-1e-4: 0.130), a clean reminder that low ratio can mean a degenerate
+  monoculture, not rich structure. The rate sweep is informative: exc-1e-5 and exc-1e-4 reach
+  essentially the same end state (~59.5% east arrows each), with exc-1e-5 just taking ~1M ticks
+  instead of ~200k and annealing slightly cleaner (gentler driving → more ordered); exc-1e-3 is
+  over-driven and equilibrates messier (0.176). The east preference is a rule artifact — the
+  East-facing state is the shortest construction codeword, so random activation lands there most.</div>
   <span class="lab">Interpretation</span>
-  <div class="row">Excitation buys <em>motion</em> without <em>material</em>: it activates whatever
-  wiring exists but does not grow the structural states, so it does not obviously drive
-  cumulative complexity on its own.</div>
+  <div class="row">Excitation buys <em>motion</em> without <em>material</em> and self-organizes into
+  the single most-probable state. It is not disorder but a collapse of variety — the opposite
+  failure mode to mutation, yet equally far from cumulative complexity. And exc-1e-4's trajectory is
+  flat from 200k onward: the plateau is real, reached fast, and 10&times; more ticks buys nothing.</div>
 </div>
 
 <div class="exp">
@@ -432,65 +448,72 @@ short <em>shakedown</em> length chosen for fast iteration (a 10&times; campaign 
   mutation/variability (&epsilon;&nbsp;=&nbsp;10<sup>&minus;4</sup>, &mu;&nbsp;=&nbsp;
   10<sup>&minus;6</sup>–10<sup>&minus;5</sup>).</div>
   <span class="lab">Result</span>
-  <div class="row">The most organized field observed: <code>mix-hi</code> reaches the highest
-  population (37,930), the lowest ground fraction (~7%), and the largest confluent fraction of any
-  run, with clearly visible confluent-junction filaments that <em>persist and recur</em> for the
-  length of the run (Figs.&nbsp;1,&nbsp;2,&nbsp;6). Excitation keeps signal flowing through the
-  wiring that the background mutation lays down; the evolution is gradual and sustained, not a
-  transient (Fig.&nbsp;2).</div>
+  <div class="row"><b>The most dynamically alive condition — but the motion is erosion, not growth.</b>
+  Adding a little mutation to the excitation monoculture makes it the busiest field (lowest ground,
+  ~5–7%; visible confluent filaments — Figs.&nbsp;1,&nbsp;2,&nbsp;7). But the "life" is the
+  monoculture <em>dissolving</em>: in <code>mix-lo</code> the east-arrow fraction decays
+  0.683&nbsp;&rarr;&nbsp;0.553 while the Brotli ratio climbs 0.21&nbsp;&rarr;&nbsp;0.35, and it is
+  <em>still drifting at 2M</em> — the only run in the campaign not yet equilibrated (Fig.&nbsp;5A,
+  light teal). The low-rate mutation background steadily corrodes the ordered monoculture back
+  toward noise. <code>mix-hi</code>, with 10&times; the background, has already finished corroding
+  and sits flat at 0.377.</div>
   <span class="lab">Interpretation</span>
-  <div class="row">Mixed noise is the most promising JvN29 condition so far: material and activity
-  together produce durable spatial structure. Yet complexity still plateaus — the filaments
-  persist but do not visibly seed further structure. We see rich sustained dynamics, but no sign
-  of an autocatalytic cycle that would make structure beget more structure.</div>
+  <div class="row">Mixed noise is the richest-looking condition and the closest to machine-like
+  material (Fig.&nbsp;7, bottom), but it is a trajectory <em>between</em> two dead ends — the ordered
+  monoculture and the noise ceiling — not a route past them. The mutation background corrodes rather
+  than seeds: it introduces disorder into the monoculture, not cumulative novelty. Rich sustained
+  dynamics, but still no autocatalytic cycle that makes structure beget structure.</div>
 </div>
 
 <div class="callout">
-  <div class="k">What the noise buys</div>
-  Across conditions, undirected noise reliably lifts a frozen JvN29 soup into sustained, visibly
-  organized activity, and the <em>kind</em> of noise selects the product: excitation buys motion
-  (ordinary transmission), mutation buys material (special-transmission and confluent junctions),
-  and the two together buy durable confluent filaments. Composition — not the compression ratio
-  alone — is what separates "full and noisy" from "structured." What none of the conditions buys
-  is <em>autocatalysis</em>: no structure was observed to reliably template copies of itself.
+  <div class="k">Three fates, no fourth</div>
+  At 2M ticks every condition has settled into one of three simple outcomes: it <em>freezes</em>
+  (baseline), it <em>saturates into incompressible noise</em> (full mutation — one shared attractor,
+  rate only setting the timescale), or it <em>locks into a degenerate ordered phase</em> (the
+  excitation east-arrow monoculture). Mixing the last two just walks between them by erosion. Not a
+  single condition shows a sustained increasing-complexity trend — nothing that would make structure
+  beget more structure. Undirected noise keeps JvN29 <em>active</em>, but it does not make it
+  <em>autocatalytic</em>.
 </div>
 
 <!-- ============================== FIGURES ============================== -->
 <figure>
   <img src="figures/fig_evolution.png" alt="Filmstrip of the richest run over time">
-  <figcaption><b>Figure 2.</b> Time evolution of <code>mix-hi</code>, t = 0 &rarr; 200k
-  (left&rarr;right). A 90%-ground soup floods with transmission signal (t=20k–40k), then, as
-  background mutation seeds special-transmission and confluent cells, coherent filamentary
-  junctions nucleate and <em>persist</em> (t=80k onward). Structure appears gradually and is
-  sustained, not transient.</figcaption>
+  <figcaption><b>Figure 2.</b> Time evolution of <code>mix-hi</code>, t = 0 &rarr; 2M
+  (left&rarr;right; snapshots at 0, 200k, 500k, 1M, 1.5M, 2M). A 90%-ground soup floods with signal
+  and confluent filaments by ~200k, then holds essentially steady for the remaining 1.8M ticks — the
+  equilibrated mixed phase. What looks like ongoing life is a standing pattern, not accumulating
+  structure.</figcaption>
 </figure>
 
 <figure>
   <img src="figures/fig_final_grid.png" alt="Final states of all ten runs">
-  <figcaption><b>Figure 3.</b> Final configurations of all ten runs at t = 200k (colors as in
-  Fig.&nbsp;1). Baseline and low-rate runs stay sparse; excitation (bottom-left) produces regular
-  directional streaming; full mutation (top) fills the field and adds structural
-  (magenta/cyan) states; the mixed runs (bottom-right) combine density with confluent filaments.
-  The visual gradient mirrors the composition data of Figure&nbsp;5B.</figcaption>
+  <figcaption><b>Figure 3.</b> Final configurations of all ten runs at t = 2M (colors as in
+  Fig.&nbsp;1). Baseline stays sparse and frozen; excitation (bottom-left) is the ordered
+  east-arrow monoculture (near-uniform blue over ground); full mutation (top) fills with a
+  high-entropy mix of all state types; the mixed runs (bottom-right) combine density with confluent
+  filaments. The visual gradient mirrors the composition data of Figure&nbsp;5B.</figcaption>
 </figure>
 
 <figure>
   <img src="figures/fig_parallel.gif" alt="All ten runs animated in parallel">
   <figcaption><b>Figure 4.</b> <span class="gifbadge">animated</span> All ten runs playing in
-  lockstep, t = 0 &rarr; 200k (snapshots every 10k ticks). Watching them together makes the
-  divergence legible: baseline dies back, excitation runs ripple with directional signal, and the
-  mutation/mixed runs progressively fill and organize. <em>(Static first frame in the PDF; see the
-  HTML for motion.)</em></figcaption>
+  lockstep, t = 0 &rarr; 2M (snapshots every 100k ticks). Watching them together makes the
+  divergence legible: baseline dies back, excitation runs collapse to the uniform east-arrow lawn,
+  full mutation fills to noise, and the mixed runs fill and churn. <em>(Static first frame in the
+  PDF; see the HTML for motion.)</em></figcaption>
 </figure>
 
 <figure class="plain">
   <img src="figures/fig_metrics.png" alt="Compression trajectories and final composition">
-  <figcaption><b>Figure 5.</b> Quantitative summary. <b>(A)</b> Brotli ratio over time.
-  Full mutation saturates high and fast; mixed (teal) climbs steadily; excitation stays low —
-  where low means <em>regular</em>, not structured. <b>(B)</b> Final state-group composition:
-  mutation and mixed runs are the only ones to grow appreciable special-transmission (magenta)
-  and confluent (cyan) fractions; <code>mix-hi</code> has the least ground. Colors match the
-  simulator's semantic palette.</figcaption>
+  <figcaption><b>Figure 5.</b> Quantitative summary over the full 2M ticks. <b>(A)</b> Brotli ratio.
+  The four mutation runs (purples) converge on one ceiling (~0.457) — the lowest rate just reaches it
+  latest, showing rate sets timescale not destination. Excitation (yellows/orange) sits on an ordered
+  <em>floor</em> (0.12–0.18: the monoculture is highly compressible). Mixed <code>mix-lo</code> (light
+  teal) is the only run still climbing at 2M — the monoculture slowly eroding toward noise.
+  <b>(B)</b> Final composition: mutation fills with a high-entropy mix (note the large magenta
+  special fraction is <em>not</em> structure — cf. Fig.&nbsp;7); excitation is a near-pure
+  transmission monoculture over ground; the mixed runs have almost no ground left.</figcaption>
 </figure>
 
 <figure>
@@ -501,20 +524,21 @@ short <em>shakedown</em> length chosen for fast iteration (a 10&times; campaign 
   churning confluent junctions (mutation/mixed). <em>(Static first frame in the PDF.)</em></figcaption>
 </figure>
 
-<figure class="plain">
-  <img src="figures/fig_glyph_closeups.png" alt="Glyph-level closeups of structures in the final grids">
-  <figcaption><b>Figure 7.</b> Structure at the single-cell level, in the automaton's own
-  vocabulary. Six most-structure-dense windows from the final grids (t = 200k), three from
-  mutation runs (top) and three from the mixed run (bottom), rendered with the full glyph set:
-  a <em>solid arrow</em> = ordinary transmission in its flow direction, a <em>hollow arrow</em> =
-  special transmission, a <em>diamond</em> = confluent junction (dotted when excited), and a
-  <em>digit</em> = a construction/sensitized cell. The mutation windows are dense, direction-mixed
-  transmission fabric; the mixed windows show the most machine-like material — coherent confluent
-  clusters (light-blue) laced with construction cells and excited signal (black arrows), the
-  closest thing to nascent "wiring" we observe. <em>These are static final states: the per-tick
-  animations we saved use the group-coloured palette, which does not encode arrow direction, so an
-  animated glyph version would require a deterministic re-run of the seeds (a compute-only step,
-  deferred).</em></figcaption>
+<figure>
+  <img src="figures/fig_glyph_closeups.gif" alt="Animated glyph-level closeups of structures">
+  <figcaption><b>Figure 7.</b> <span class="gifbadge">animated</span> Structure at the single-cell
+  level, in the automaton's own vocabulary and <em>in motion</em>. Six most-structure-dense windows
+  from the equilibrated phase — three mutation runs (top), three windows of the mixed run (bottom) —
+  rendered with the full glyph set: a <em>solid arrow</em> = ordinary transmission in its flow
+  direction, a <em>hollow arrow</em> = special transmission, a <em>diamond</em> = confluent junction
+  (dotted when excited), a <em>digit</em> = a construction/sensitized cell. Watch what each phase
+  <em>does</em>: the mutation windows are dense direction-mixed fabric that flickers randomly (noise,
+  not machinery); the mixed windows show the most machine-like material — coherent confluent clusters
+  (light-blue) with construction cells and excited signal (black arrows) pulsing through them, the
+  closest thing to nascent "wiring" we observe — yet even here the motion is local churn, never a
+  travelling, self-copying pattern. Frames are per-tick states captured from a deterministic
+  seed-replay (the recorder's own colour GIFs collapse arrow direction, so the movie was
+  regenerated). <em>(Static first frame in the PDF; see the HTML for motion.)</em></figcaption>
 </figure>
 
 <!-- ============================== DISCUSSION ============================== -->
@@ -549,23 +573,28 @@ program.</p>
   properties.
 </div>
 
-<p>Three caveats bound these claims. <em>First</em>, the Brotli ratio is a fullness/disorder
-proxy, not a structure detector, and the excitation runs show it can fall with increasing
-regularity — so we treat compression as a screen and rest structural claims on composition and
-direct inspection. <em>Second</em>, this is <em>noise-sustained</em> structure: remove the noise
-and the field relaxes toward ground. <em>Third</em>, 200k ticks is a shakedown horizon and the
-slow-climbing low-rate runs are not obviously converged, so absolute values are provisional.
-None of these caveats change the qualitative gap between "sustained structure" (observed) and
-"autocatalysis" (not observed).</p>
+<p>Three caveats bound these claims. <em>First</em>, the Brotli ratio is a disorder proxy, not a
+structure detector, and it fails in an instructive direction here: it scores the excitation
+east-arrow monoculture — a single repeated state — as the <em>most ordered</em> field in the
+campaign, exactly as it would score a genuinely intricate machine. A low compression ratio cannot
+tell a degenerate monoculture from real structure, so we rest structural claims on composition and
+direct glyph-level inspection (Fig.&nbsp;7), not compression alone. <em>Second</em>, this is
+<em>noise-sustained</em> activity: remove the noise and the field relaxes toward ground. <em>Third</em>,
+the 2M horizon is long enough that nine of ten runs have visibly equilibrated (Fig.&nbsp;5A); the
+sole exception, <code>mix-lo</code>, is still slowly eroding toward noise, so its endpoint — but not
+its downward-complexity trend — remains provisional. None of these caveats change the qualitative
+gap between "sustained structure" (observed) and "autocatalysis" (not observed).</p>
 
 <!-- ============================== CONCLUSIONS ============================== -->
 <h2><span class="n">7</span>Preliminary conclusions</h2>
-<p>On this first campaign: (1) an engineered, non-self-organizing cellular automaton responds to
-undirected noise in a structured, reproducible, and measurable way, and the character of the
-activity is set by the <em>role</em> the noise is allowed to touch — excitation yields motion,
-mutation yields material, mixed yields durable filaments. (2) Cheap label-free observables
-(compression + composition) suffice to separate these regimes, with composition doing the
-discriminating work. (3) Nonetheless no autocatalysis emerged, and we argue this reflects the high
+<p>On this first campaign, run to a horizon long enough to see attractors: (1) an engineered,
+non-self-organizing cellular automaton responds to undirected noise in a structured, reproducible,
+and measurable way, but settles into only three fates — freezing, a shared noise ceiling (full
+mutation, rate setting timescale not destination), or a degenerate ordered monoculture (excitation),
+with mixing merely eroding between the last two. (2) Cheap label-free observables (compression +
+composition) suffice to separate these regimes, with composition and direct inspection doing the
+discriminating work — compression alone is fooled by the ordered monoculture. (3) No autocatalysis
+emerged, and we argue this reflects the high
 description length of self-copying in JvN29 — the same property, seen from the other side, that
 makes autocatalysis easy to find in bounded program soups. The upshot is a testable design
 principle for where to look next: <em>spontaneous spatial autocatalysis should be most findable in
@@ -574,9 +603,13 @@ substrates whose copy operation has the lowest description length.</em></p>
 <!-- ============================== FUTURE WORK ============================== -->
 <h2 id="s12"><span class="n">8</span>Future work</h2>
 <ul>
-  <li><b>Longer horizons.</b> A 2,000,000-tick campaign (10&times; this one) is under way, to test
-  whether the slow-climbing low-rate runs converge and whether confluent structure keeps
-  accumulating or saturates.</li>
+  <li><b>Finish the one unequilibrated run.</b> Only <code>mix-lo</code> was still drifting at 2M.
+  Running it (and a grid of nearby low-mutation rates) further would confirm the erosion endpoint and
+  map how the mutation background trades off the ordered monoculture against the noise ceiling —
+  though the trend already points to noise.</li>
+  <li><b>Larger grids / rarer events.</b> A 200&times;200 arena gives rare multi-cell coincidences
+  little room; scaling the grid (the LUT/neighbour-index engine ports to a GPU kernel) buys more
+  independent sites and time for any low-probability ordered structure to appear, if one can.</li>
   <li><b>Comparative screen across 2D automata — the main direction.</b> Apply the same
   noise-response instrument to substrates spanning the engineered-to-self-organizing spectrum:
   Codd's and Langton's simplified constructors (engineered, like JvN29); Life-like rules and

@@ -36,12 +36,12 @@ BG = (14, 16, 22)
 
 # which structures to show: (run_dir, caption, window rank within that run)
 PANELS = [
-    ("runs/20260705-095156-e03-mut-1e-5",  "mutation 1e-5", 0),
-    ("runs/20260705-095156-e04-mut-1e-4",  "mutation 1e-4", 0),
-    ("runs/20260705-095156-e05-mut-1e-3",  "mutation 1e-3", 0),
-    ("runs/20260705-095438-e10-mix-hi",    "mix  exc 1e-4 + mut 1e-5", 0),
-    ("runs/20260705-095438-e10-mix-hi",    "mix  exc 1e-4 + mut 1e-5", 1),
-    ("runs/20260705-095438-e10-mix-hi",    "mix  exc 1e-4 + mut 1e-5", 2),
+    ("runs/phase1-2M/20260705-100159-e03-mut-1e-5",  "mutation 1e-5", 0),
+    ("runs/phase1-2M/20260705-100159-e04-mut-1e-4",  "mutation 1e-4", 0),
+    ("runs/phase1-2M/20260705-100159-e05-mut-1e-3",  "mutation 1e-3", 0),
+    ("runs/phase1-2M/20260705-103255-e10-mix-hi",    "mix  exc 1e-4 + mut 1e-5", 0),
+    ("runs/phase1-2M/20260705-103255-e10-mix-hi",    "mix  exc 1e-4 + mut 1e-5", 1),
+    ("runs/phase1-2M/20260705-103255-e10-mix-hi",    "mix  exc 1e-4 + mut 1e-5", 2),
 ]
 
 
