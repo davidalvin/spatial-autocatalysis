@@ -92,11 +92,24 @@ injection:
 
 mutation:
   rate: 0.001             # per-cell per-tick flip probability (~once/1000 ticks); 0 = off
-  # states: [0, 9, 10, 11, 12]   # optional pool a mutated cell may become (default: all 29)
+  states:                 # same per-state map as injection: what a cell may become
+    0: true               #   (default / all-false = all 29 states)
+    9: true
+
+excitation:
+  rate: 0.0001            # "electron" noise: excitable cells spontaneously fire in place.
+  states:                 # arrows keep their direction (9->13 ...), confluents get the
+    9: true               #   pending bit (25->26, 27->28). Never rewrites structure.
+    25: true              #   valid: 9-12, 17-20, 25, 27; a number scales that state's rate
 
 metrics:
   enabled: true           # open a 2nd window with live complexity charts
   every: 50               # sample every N ticks
+
+record:
+  enabled: true           # save a full experiment folder for this run (see below)
+  every: 250000           # snapshot cadence in ticks
+  notes: 'ground+wire mutation vs excitation'   # -> report cover page
 ```
 
 ### Live metrics (a second window)
@@ -118,6 +131,27 @@ second OS window can't be created it falls back to an in-window overlay.)
 
 The generated template lists all 29 states with their names as comments, so you can flip
 `true`/`false` (or give a number to weight it) without looking anything up.
+
+### Recording experiments (`record:`)
+
+With `record.enabled`, every run writes a self-contained experiment folder under
+`runs/<timestamp>[-name]/` so results can be reviewed, reproduced, or published later:
+
+- `config.yaml` — verbatim copy of the config the run was launched with
+- `meta.json` — git branch/commit (+dirty flag), pinned seed, package versions,
+  start/end times, ticks run, final population
+- `initial.rle` / `final.rle` — exact start and end grids
+- `frames/` — full-grid PNG snapshots every `record.every` ticks
+- `run.gif` — the snapshots as a tick-labelled animated GIF
+- `metrics.csv` — every metrics sample: tick, brotli ratio, all 29 state fractions
+- `metrics.png` — whole-run charts (compression ratio + state-group frequencies)
+- `report.pdf` — cover page (metadata + your `record.notes`), the config, the charts,
+  and a snapshot contact sheet, all in one document
+
+A recorded random run with `seed: null` gets a concrete seed pinned automatically, so
+"that interesting one from last Tuesday" can be re-run exactly. Metrics are always
+sampled while recording, even if the live metrics window is disabled. Live resets
+(`r`/`n`) are logged in `meta.json`.
 
 ### Random initialization
 
@@ -188,7 +222,7 @@ glyphs with `g`.
 | `n` | new random soup (random mode) | hover (paused) | inspect a cell |
 | `i` | toggle edge injector | `k` | cycle injected state |
 | `9` / `0` | injector period down / up | `m` | toggle random mutation |
-| `esc` / `q` | quit | | |
+| `x` | toggle spontaneous excitation | `esc` / `q` | quit |
 
 ## Regenerating Golly references
 

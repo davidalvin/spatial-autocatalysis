@@ -8,6 +8,7 @@ build/
 
 # generated / large artifacts
 assets/jvn29_lut.bin
+runs/
 *.png
 scratch_*.py
 scratch_*.out

@@ -21,7 +21,7 @@ init:
   weights: null
 
 injection:
-  enabled: true
+  enabled: false
   edge: left              # left | right | top | bottom
   period: 3               # inject a pulse every N ticks (pulse it; don't hold)
   # states to inject: each pulse draws a random cell from the states set to true
@@ -93,7 +93,7 @@ mutation:
     23: false   # special-W*
     24: false   # special-S*
     25: false   # confluent
-    26: true    # confluent+ (excited confluent)
+    26: false   # confluent+ (excited confluent)
     27: false   # confluent*
     28: false   # confluent*+
 
@@ -122,3 +122,16 @@ metrics:
   # probe) and the frequency of all 29 states over time. Sampled every N ticks.
   enabled: true
   every: 50
+
+record:
+  # Save an experiment folder for this run under '<dir>/<timestamp>[-name]/':
+  # the config used, git checkpoint, seed, initial/final grids as RLE,
+  # full-grid snapshots every 'every' ticks (also assembled into run.gif),
+  # metrics.csv + charts, and a report.pdf tying it all together.
+  # A recorded random run gets a pinned seed so it is exactly reproducible.
+  enabled: false
+  dir: runs
+  name: null              # optional slug for the folder name
+  every: 250000           # snapshot cadence in ticks
+  gif_ms: 250             # per-frame duration in run.gif (milliseconds)
+  notes: ''               # hypothesis / what you changed -> report cover page

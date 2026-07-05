@@ -84,6 +84,7 @@ class Viewer:
         bounded: bool = False,
         metrics_enabled: bool = False,
         metrics_every: int = 50,
+        recorder=None,
     ):
         import pygame
 
@@ -91,8 +92,15 @@ class Viewer:
         self.world = world
         self._initial = initial_grid.copy()
         self.bounded = bounded
+        # experiment recorder (jvnlab.recorder.Recorder): needs metrics samples, so a
+        # tracker always runs when recording, even without the live metrics window
+        self.recorder = recorder
         # real-time complexity metrics (brotli ratio + state frequencies) in a 2nd window
-        self.tracker = MetricsTracker(every=metrics_every) if metrics_enabled else None
+        self.metrics_enabled = metrics_enabled
+        self.tracker = (
+            MetricsTracker(every=metrics_every)
+            if (metrics_enabled or recorder is not None) else None
+        )
         self.metrics_window = None  # created after pygame.init() below
         # if set, `n` re-rolls a fresh soup: {"shape", "weights", "seed"}
         self.random_spec = random_spec
@@ -159,8 +167,23 @@ class Viewer:
         if self.inject_on:
             self._recompute_inject_cells()
         if self.tracker is not None:
-            self.metrics_window = MetricsWindow(pygame)
+            if self.metrics_enabled:
+                self.metrics_window = MetricsWindow(pygame)
             self.tracker.sample(self.world)  # seed with tick 0
+        if self.recorder is not None:
+            self.recorder.start(self.world)
+            self._log_last_sample()
+
+    def _log_last_sample(self) -> None:
+        """Mirror the tracker's newest sample into the recorder's metrics.csv."""
+        if self.recorder is not None and self.tracker is not None and self.tracker.ticks:
+            self.recorder.log_metrics(
+                self.tracker.ticks[-1], self.tracker.ratios[-1], self.tracker.freqs[-1]
+            )
+
+    def _sample_metrics(self) -> None:
+        if self.tracker is not None and self.tracker.maybe_sample(self.world):
+            self._log_last_sample()
 
     # --- edge injector ---
     def _recompute_inject_cells(self) -> None:
@@ -249,6 +272,8 @@ class Viewer:
             self._mutate()
             self._excite()
             self.world.step(record_events=(i == n - 1))
+        if self.recorder is not None:
+            self.recorder.maybe_snapshot(self.world)
 
     # --- rendering ---
     @property
@@ -413,6 +438,8 @@ class Viewer:
         )
         if self.inject_on:
             self._recompute_inject_cells()
+        if self.recorder is not None:
+            self.recorder.note_reset(self.world)
 
     def _cycle_inject_state(self) -> None:
         """Cycle the injected state: random pool first, then inward special/ordinary,
@@ -448,6 +475,8 @@ class Viewer:
         self.camera.fit(bb.x0 + ox, bb.y0 + oy, bb.x1 + ox, bb.y1 + oy)
         if self.inject_on:
             self._recompute_inject_cells()
+        if self.recorder is not None:
+            self.recorder.note_reset(self.world)
 
     def handle_event(self, ev) -> bool:
         pg = self.pygame
@@ -533,10 +562,11 @@ class Viewer:
                     break
             if self.playing:
                 self._advance(self.ticks_per_frame)
-            if self.tracker is not None:
-                self.tracker.maybe_sample(self.world)
+            self._sample_metrics()
             self.render()
             self.clock.tick(60)
+        if self.recorder is not None:
+            self.recorder.finalize(self.world, self.tracker)
         if self.metrics_window is not None:
             self.metrics_window.close()
         self.pygame.quit()
@@ -561,6 +591,7 @@ def launch(
     bounded: bool = False,
     metrics_enabled: bool = False,
     metrics_every: int = 50,
+    record_spec: dict | None = None,
 ):
     """Launch the viewer.
 
@@ -585,6 +616,11 @@ def launch(
     else:
         grid = rle.read_file(pattern_path).grid
     world = World.from_pattern(grid, lut=lut, bounded=bounded)
+    recorder = None
+    if record_spec is not None:
+        from ..recorder import Recorder
+
+        recorder = Recorder(record_spec)
     viewer = Viewer(
         world, grid, random_spec=random_spec,
         inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
@@ -593,6 +629,7 @@ def launch(
         mutation_weights=mutation_weights, excite_rate=excite_rate,
         excite_pool=excite_pool, excite_weights=excite_weights, bounded=bounded,
         metrics_enabled=metrics_enabled, metrics_every=metrics_every,
+        recorder=recorder,
     )
 
     if headless_frames > 0:
@@ -603,12 +640,15 @@ def launch(
             if viewer.ticks_per_frame > 1:
                 viewer.world.run(viewer.ticks_per_frame - 1)
             viewer.world.step()
-            if viewer.tracker is not None:
-                viewer.tracker.maybe_sample(viewer.world)
+            viewer._sample_metrics()
+            if viewer.recorder is not None:
+                viewer.recorder.maybe_snapshot(viewer.world)
             viewer.render()
         if save_png:
             pygame.image.save(viewer.screen, save_png)
         arr = pygame.surfarray.array3d(viewer.screen).transpose(1, 0, 2)
+        if viewer.recorder is not None:
+            viewer.recorder.finalize(viewer.world, viewer.tracker)
         pygame.quit()
         return arr
 

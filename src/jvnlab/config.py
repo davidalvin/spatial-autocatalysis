@@ -84,7 +84,8 @@ def load(path: str) -> dict:
     import yaml
 
     with open(path, "r", encoding="utf-8") as f:
-        raw = yaml.safe_load(f) or {}
+        text = f.read()
+    raw = yaml.safe_load(text) or {}
 
     world = raw.get("world", {}) or {}
     width = int(world.get("width", 160))
@@ -182,6 +183,23 @@ def load(path: str) -> dict:
     if met.get("enabled", False):
         kwargs["metrics_enabled"] = True
         kwargs["metrics_every"] = int(met.get("every", 50))
+
+    rec = raw.get("record", {}) or {}
+    if rec.get("enabled", False):
+        # pin an explicit seed so a recorded random run is exactly reproducible
+        if kwargs.get("random_spec") is not None and seed is None:
+            seed = int(np.random.SeedSequence().entropy % (2**32))
+            kwargs["random_spec"]["seed"] = seed
+        kwargs["record_spec"] = {
+            "dir": str(rec.get("dir", "runs")),
+            "name": rec.get("name") or None,
+            "every": int(rec.get("every", 250_000)),
+            "gif_ms": int(rec.get("gif_ms", 250)),
+            "notes": str(rec.get("notes") or ""),
+            "config_path": os.path.abspath(path),
+            "config_text": text,
+            "seed": seed,
+        }
     return kwargs
 
 
@@ -266,6 +284,19 @@ def template() -> str:
         "  # probe) and the frequency of all 29 states over time. Sampled every N ticks.",
         "  enabled: true",
         "  every: 50",
+        "",
+        "record:",
+        "  # Save an experiment folder for this run under '<dir>/<timestamp>[-name]/':",
+        "  # the config used, git checkpoint, seed, initial/final grids as RLE,",
+        "  # full-grid snapshots every 'every' ticks (also assembled into run.gif),",
+        "  # metrics.csv + charts, and a report.pdf tying it all together.",
+        "  # A recorded random run gets a pinned seed so it is exactly reproducible.",
+        "  enabled: false",
+        "  dir: runs",
+        "  name: null              # optional slug for the folder name",
+        "  every: 250000           # snapshot cadence in ticks",
+        "  gif_ms: 250             # per-frame duration in run.gif (milliseconds)",
+        "  notes: ''               # hypothesis / what you changed -> report cover page",
     ]
     return "\n".join(lines) + "\n"
 
