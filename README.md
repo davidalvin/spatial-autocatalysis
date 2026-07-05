@@ -1,4 +1,14 @@
-# JvN Visual Lab
+# Spatial Autocatalysis / JvN Visual Lab
+
+> **📄 Research summary → [`paper/SUMMARY.md`](paper/SUMMARY.md)** — *Can the spontaneous-autocatalysis
+> intuition from BFF-style program soups survive the move to an open 2D cellular automaton?* A
+> 2-million-tick noise-driven study of JvN29, with figures. Full write-up:
+> [`paper/paper.html`](paper/paper.html) · [`paper/paper.pdf`](paper/paper.pdf) ·
+> single-file-with-animations [`paper/paper_standalone.html`](paper/paper_standalone.html).
+
+The rest of this README documents the **simulator** the study is built on.
+
+---
 
 A CPU-first, colorful real-time simulator and viewer for **JvN29** — John von Neumann's
 original 29-state cellular automaton. It loads Golly RLE patterns, runs the exact JvN29
