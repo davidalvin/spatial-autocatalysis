@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Program Soups to Spatial Automata</title>
+<style>
+  :root{
+    --ink:#1a1c22; --muted:#5b606c; --faint:#8a8f9a; --rule:#d8dbe2;
+    --accent:#0e6f8e; --accent2:#7a3ff0; --bg:#ffffff;
+    --callout:#f3f7fa; --callout-brd:#cfe3ec;
+    --exp:#faf7f0; --exp-brd:#e7ddc7; --exp-accent:#b5872b;
+    --measure:44rem;
+  }
+  *{box-sizing:border-box}
+  html{font-size:17px}
+  body{
+    margin:0; background:#eceef1; color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    line-height:1.62; -webkit-font-smoothing:antialiased;
+  }
+  .page{
+    max-width:var(--measure); margin:2.4rem auto; background:var(--bg);
+    padding:3.4rem 3.6rem 3rem; box-shadow:0 1px 4px rgba(0,0,0,.08);
+  }
+  /* ---- title block ---- */
+  header{text-align:center; border-bottom:2px solid var(--ink); padding-bottom:1.4rem; margin-bottom:1.8rem}
+  h1{font-size:1.72rem; line-height:1.22; margin:0 0 .5rem; letter-spacing:-.01em}
+  h1 .sub{display:block; font-size:1.06rem; font-weight:400; font-style:italic; color:var(--muted); margin-top:.5rem}
+  .byline{font-size:1rem; margin:.7rem 0 .15rem}
+  .affil{font-size:.86rem; color:var(--muted); font-style:italic}
+  .meta{font-size:.8rem; color:var(--faint); margin-top:.5rem; letter-spacing:.02em}
+  /* ---- abstract ---- */
+  .abstract{font-size:.95rem; margin:0 0 2rem; padding:0 1.2rem}
+  .abstract h2{font-variant:small-caps; letter-spacing:.06em; font-size:.9rem; text-align:center;
+    color:var(--muted); margin:0 0 .5rem; border:none}
+  .abstract p{margin:.3rem 0}
+  .keywords{font-size:.85rem; color:var(--muted); margin-top:.7rem}
+  .keywords b{font-variant:small-caps; letter-spacing:.04em}
+  /* ---- headings ---- */
+  h2{font-size:1.2rem; margin:2.1rem 0 .7rem; padding-bottom:.15rem; border-bottom:1px solid var(--rule)}
+  h2 .n{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:.5rem}
+  h3{font-size:1.02rem; margin:1.4rem 0 .35rem; color:#2c2f38}
+  h3 .n{color:var(--faint); margin-right:.45rem; font-weight:600}
+  .part{margin:2.6rem 0 .4rem; text-align:center; font-variant:small-caps; letter-spacing:.14em;
+    font-size:.92rem; color:var(--accent2); font-weight:700}
+  .part::before,.part::after{content:"—"; margin:0 .6em; color:var(--faint); font-weight:400}
+  p{margin:.55rem 0; text-align:justify; hyphens:auto}
+  a{color:var(--accent); text-decoration:none}
+  ul{margin:.4rem 0 .7rem; padding-left:1.3rem}
+  li{margin:.28rem 0}
+  code{font-family:"SF Mono",ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+    font-size:.82em; background:#f2f3f5; padding:.06em .34em; border-radius:3px}
+  sup.ref a{font-size:.72em; color:var(--accent)}
+  /* ---- figures ---- */
+  figure{margin:1.5rem 0; text-align:center}
+  figure img{max-width:100%; height:auto; border:1px solid #e2e4e9; border-radius:5px; background:#0e1016}
+  figure.plain img{background:#fff}
+  figcaption{font-size:.82rem; color:var(--muted); text-align:left; margin-top:.55rem; line-height:1.45}
+  figcaption b{color:var(--ink); font-variant:small-caps; letter-spacing:.03em}
+  .gifbadge{display:inline-block; font-size:.68rem; font-variant:small-caps; letter-spacing:.05em;
+    color:var(--accent); border:1px solid var(--callout-brd); border-radius:20px;
+    padding:.02em .55em; margin-left:.35em; vertical-align:.12em; background:var(--callout)}
+  /* ---- callout ---- */
+  .callout{background:var(--callout); border:1px solid var(--callout-brd); border-left:4px solid var(--accent);
+    border-radius:5px; padding:.9rem 1.15rem; margin:1.4rem 0; font-size:.94rem}
+  .callout .k{font-variant:small-caps; letter-spacing:.05em; color:var(--accent); font-weight:700; font-size:.82rem}
+  /* ---- experiment box ---- */
+  .exp{background:var(--exp); border:1px solid var(--exp-brd); border-radius:6px;
+    padding:1rem 1.25rem .7rem; margin:1.4rem 0}
+  .exp h3{margin-top:.1rem}
+  .exp h3 .n{color:var(--exp-accent)}
+  .exp .row{font-size:.9rem}
+  .exp .lab{font-variant:small-caps; letter-spacing:.04em; color:var(--exp-accent); font-weight:700;
+    font-size:.76rem; display:block; margin:.55rem 0 .05rem}
+  /* ---- table ---- */
+  table{border-collapse:collapse; width:100%; font-size:.82rem; margin:1rem 0}
+  th,td{padding:.34rem .5rem; text-align:left; border-bottom:1px solid var(--rule)}
+  th{font-variant:small-caps; letter-spacing:.03em; color:var(--muted); border-bottom:1.5px solid var(--ink)}
+  td.num{text-align:right; font-variant-numeric:tabular-nums}
+  caption{caption-side:bottom; font-size:.8rem; color:var(--muted); text-align:left; margin-top:.5rem}
+  /* ---- references ---- */
+  .refs{font-size:.83rem; color:#2c2f38}
+  .refs ol{padding-left:1.4rem}
+  .refs li{margin:.42rem 0; line-height:1.4}
+  .status{font-size:.8rem; color:var(--faint); font-style:italic; text-align:center; margin-top:2.2rem;
+    border-top:1px solid var(--rule); padding-top:1rem}
+  @media print{
+    html{font-size:10.5pt}
+    body{background:#fff}
+    .page{box-shadow:none; margin:0; max-width:100%; padding:0}
+    figure,table,.exp{break-inside:avoid}
+    h2,h3{break-after:avoid}
+    a{color:var(--ink)}
+  }
+  @media (max-width:640px){ .page{padding:1.6rem 1.2rem} html{font-size:15px} }
+</style>
+</head>
+<body>
+<article class="page">
+
+<header>
+  <h1>From Program Soups to Spatial Automata
+    <span class="sub">A preliminary search for autocatalytic dynamics in noise-driven 2D cellular automata, beginning with von Neumann's 29-state rule</span>
+  </h1>
+  <div class="byline">Author One, Author Two</div>
+  <div class="affil">Affiliation — JvN Visual Lab</div>
+  <div class="meta">Working draft · <span id="date">2026</span> · template v0.2</div>
+</header>
+
+<section class="abstract">
+  <h2>Abstract</h2>
+  <p>Recent "program soup" experiments — most notably BFF, a soup of interacting
+  Brainfuck-like programs — show that self-replicating and autocatalytic dynamics can emerge
+  <em>spontaneously</em> from random computational material, with no replicator placed by hand.
+  Those systems succeed with the help of powerful built-in structure: finite, individuated
+  programs; predefined program boundaries; and an instruction set that already contains
+  copying, increment/mutation, looping, and interaction. This paper asks whether the same
+  intuition survives the move to an <em>open</em> 2D cellular automaton, where there is no fixed
+  program length, no boundary, no pre-given "molecule," and every dynamic is purely local and
+  spatial. We begin with von Neumann's 29-state automaton (JvN29), the historically canonical
+  construction-capable CA, using a rule-exact simulator (validated bit-for-bit against Golly).
+  Because a deterministic JvN29 soup simply freezes, we drive it with several noise models —
+  none, full random mutation, excitation-only ("spark") noise, and excitation plus low-rate
+  background variability — and track two label-free observables: grid compressibility and the
+  full 29-state composition over time. Noise reliably lifts the frozen soup into sustained,
+  visibly organized dynamical regimes: directional signal streams under excitation, and, under
+  mutation and mixed noise, persistent confluent-junction filaments that survive and recur for
+  the length of the run. What we do <em>not</em> observe is autocatalysis or self-replication.
+  We argue this is itself the informative result: in JvN29 a self-copying structure requires a
+  long, precisely-timed construction code, so the probability of assembling one by chance is
+  vanishingly small — precisely the property that BFF lacks, and precisely why autocatalysis is
+  "easy to find" there and hard here. The complexity of the copy operation, not the presence of
+  computation, appears to gate spontaneous autocatalysis. We close by proposing a comparative
+  screen of this noise-response instrument across other 2D automata spanning the
+  engineered-to-self-organizing spectrum.</p>
+  <p class="keywords"><b>Keywords:</b> cellular automata · von Neumann 29-state · autocatalysis ·
+  self-replication · program soups · BFF · artificial life · open-ended evolution</p>
+</section>
+
+<!-- ============================== FIG 1 HERO ============================== -->
+<figure>
+  <img src="figures/fig_hero.png" alt="Final state of the richest run with a closeup inset">
+  <figcaption><b>Figure 1.</b> A noise-driven JvN29 soup after 200,000 ticks
+  (<code>mix-hi</code>: excitation 10<sup>&minus;4</sup> + mutation 10<sup>&minus;5</sup>,
+  200&times;200 bounded grid). Color encodes state role: blue = transmission signal, magenta =
+  special transmission, cyan/white = confluent junctions, green = construction, black = ground.
+  A random soup that would otherwise freeze is instead held in a structured, active regime,
+  threaded with persistent confluent filaments (inset, 4&times;). These are genuine sustained
+  dynamical structures — but, as we discuss, not self-replicating ones.</figcaption>
+</figure>
+
+<!-- ============================== 1. INTRO ============================== -->
+<h2><span class="n">1</span>Introduction</h2>
+
+<p>How can self-replication or autocatalysis arise from random computational material?
+This is one of the oldest questions in artificial life, and it has two very different-looking
+answers in the literature. The classical answer is <em>constructive</em>: von Neumann showed
+that a cellular automaton can host a universal constructor that reads a description of itself
+and builds a copy,<sup class="ref"><a href="#r1">[1]</a></sup> a result later simplified by Codd
+and distilled to a minimal self-reproducing loop by Langton.<sup class="ref"><a href="#r5">[5]</a></sup>
+But these replicators are <em>designed</em> — carefully engineered and placed into an otherwise
+inert medium. They demonstrate that self-reproduction is <em>possible</em> in a CA; they do not
+show it <em>emerging</em>.</p>
+
+<p>The modern answer is <em>emergent</em>. In "program soup" systems, a population of small
+programs is initialized at random and allowed to interact, and self-replicators appear on their
+own. The clearest recent example is BFF,<sup class="ref"><a href="#r4">[4]</a></sup> a soup of
+Brainfuck-like programs that, from a random start, spontaneously produces self-copying and
+autocatalytic programs — replication that was never placed there by hand. This is a striking and
+compelling result, and it reframes the question: perhaps replication is not something you build,
+but something that <em>precipitates</em> out of a sufficiently rich soup of interacting code.</p>
+
+<p><b>What gives BFF its power.</b> Before generalizing, it is worth being precise about the
+scaffolding that makes emergence easy in a program soup. BFF-style systems come with several
+strong built-in advantages: programs are <em>finite and fixed-size</em>; each has a
+<em>predefined boundary</em>, so a "program" is an already-individuated object; the instruction
+set contains <em>copying</em> and <em>increment/mutation</em> operations as primitives; and it
+supports <em>loops and direct program–program interaction</em>. Under these conditions an
+autocatalytic cycle is a <em>short</em> object: a handful of chance instructions that copy a
+region, applied to a region that itself contains copying instructions, closes the loop. Because
+the copy operation has a low description length, the soup does not have to search far to find it.</p>
+
+<p><b>The open-2D question.</b> We ask whether this intuition can be carried into an
+<em>open</em> two-dimensional cellular automaton — a substrate with none of that scaffolding.
+In a 2D CA there is no fixed program length, no predefined boundary, no pre-given program unit;
+there is only a grid of cells and a local update rule. A "program" here would have to <em>be</em>
+a spatial pattern or a machine, and replication would have to emerge as spatial self-organization
+rather than as string copying. The operational form of the question, which we can actually
+measure, is: <em>under what noise models does an open 2D CA generate persistent, recurrent, or
+autocatalytic-looking structure, rather than simply freezing or dissolving into randomness?</em></p>
+
+<p><b>This paper.</b> We take a first step with JvN29 — the natural starting substrate, since it
+is explicitly construction-capable and directly descended from von Neumann's self-replication
+work — and treat it as case study one in a longer comparative program. We build a validated,
+instrumented simulator (§<a href="#s5">5</a>), define a small family of biologically-motivated
+noise models (§<a href="#s4">4</a>), and run a graded campaign — no noise, full mutation,
+excitation-only, and mixed — measuring the response with cheap label-free probes. We report what
+the substrate does under each regime (§<a href="#exps">7–10</a>), and we take seriously both
+halves of the outcome: the sustained, organized dynamics that noise <em>does</em> produce, and
+the autocatalysis it does <em>not</em>. The gap between the two, read against BFF, is the paper's
+main conceptual payload (§<a href="#s11">11</a>).</p>
+
+<!-- ============================== 2. BACKGROUND ============================== -->
+<h2 id="s3"><span class="n">2</span>Background and motivation</h2>
+
+<h3><span class="n">2.1</span>Self-replicating automata</h3>
+<p>Self-replication is realizable in cellular automata — this much has been settled since von
+Neumann.<sup class="ref"><a href="#r1">[1]</a></sup> His 29-state universal constructor, Codd's
+8-state simplification, and Langton's compact self-reproducing loop<sup class="ref"><a href="#r5">[5]</a></sup>
+are the canonical examples, and the tradition continues through Byl's and Reggia's smaller loops
+and beyond. The essential caveat for our purposes is that these are <em>construction-capable</em>
+substrates whose replicators are <em>engineered and seeded</em>: the automaton supports
+self-reproduction, but the reproducing object is supplied by the designer. None of these classic
+results is a demonstration of replication arising unbidden from disorder.</p>
+
+<h3><span class="n">2.2</span>Program-soup systems</h3>
+<p>Program soups invert this. A large population of small programs is initialized randomly in a
+bounded space and allowed to interact and mutate; over time, self-replicators and autocatalytic
+sets appear without being designed.<sup class="ref"><a href="#r4">[4]</a></sup> The setup has a
+characteristic anatomy: a <em>bounded</em> program space, <em>finite</em> individuated programs,
+<em>direct</em> program–program interactions, <em>instruction-level</em> operations, and
+<em>random</em> initialization. Given these, an intuitive path to autocatalysis is short:
+inert/null instructions can mutate or increment into active ones; chance can produce a copying
+instruction; a copying instruction can copy <em>other</em> instructions; and some of those copies
+can themselves copy, increment, or loop — closing an autocatalytic cycle. The key is that every
+link in this chain is a <em>local, high-probability</em> event because the primitives already
+exist and programs are small.</p>
+
+<h3><span class="n">2.3</span>Why open 2D automata are harder</h3>
+<p>An open 2D cellular automaton removes almost every one of those affordances. There is no fixed
+program length and no predefined program boundary; there is no obvious "molecule" or program unit
+to point at; and all dynamics are strictly local and spatial. Consequently, a self-replicator
+would have to emerge as <em>spatial organization</em> — a pattern or a machine that reads and
+rebuilds itself in the plane — and the "copy" operation is not a primitive but a lengthy,
+geometrically-coordinated construction. Whatever autocatalysis looks like here, it is a
+large, low-probability object, not a short codeword.</p>
+
+<h3><span class="n">2.4</span>Research question</h3>
+<p>This frames both the aspirational and the operational versions of our question.</p>
+<div class="callout">
+  <div class="k">Central question</div>
+  Can the spontaneous-autocatalysis intuition from bounded program soups be translated into
+  open-ended 2D cellular automata — can "program-like" structures emerge <em>spatially</em>,
+  rather than being predefined as finite strings?
+  <div class="k" style="margin-top:.7rem">Operational question</div>
+  Under what noise models does a 2D cellular automaton generate persistent, recurrent, or
+  autocatalytic-looking structure, rather than simply freezing or becoming random?
+</div>
+
+<!-- ============================== 3. NOISE FRAMEWORK ============================== -->
+<h2 id="s4"><span class="n">3</span>Conceptual framework: types of noise</h2>
+
+<h3><span class="n">3.1</span>Why noise at all</h3>
+<p>A deterministic CA started from a random configuration typically freezes, dies out, explodes,
+or settles into an uninteresting equilibrium. Program soups avoid this fate not because their
+rule is special but because they never stop being <em>perturbed</em>: programs keep interacting,
+instructions keep mutating, and the system carries an ongoing source of mixing and novelty.
+Adding noise to a CA is our way of supplying the same thing — continued perturbation and
+exploration — so that the substrate keeps sampling configurations rather than settling. The
+design question is <em>which</em> noise, and the answer turns out to depend on the roles the
+automaton assigns to its states.</p>
+
+<h3><span class="n">3.2</span>Full random mutation</h3>
+<p>The most general and least structured model: with some per-cell probability, a cell is
+overwritten with any legal state. This is arbitrary state corruption. It is powerful — it can
+create <em>any</em> structure, including rare ones — but it is also indiscriminate: it destroys
+structure at the same rate it creates it, so it tends to prevent freezing without necessarily
+supporting cumulative complexity.</p>
+
+<h3><span class="n">3.3</span>Structural noise</h3>
+<p>A restricted model: randomly create only <em>quiescent / structural</em> states — inert
+material, never activity. In JvN29 this would mean spontaneously introducing quiescent arrows and
+sensitized construction cells, the raw stock from which machines are built, without directly
+injecting signal. We define it here for completeness; in this first campaign it is folded into the
+"background variability" channel of the mixed condition rather than isolated.</p>
+
+<h3><span class="n">3.4</span>Excitation-only noise</h3>
+<p>A model tuned to the structure/activity distinction that construction-capable automata make:
+existing inactive structure can spontaneously become <em>active</em>, but no new material is
+created. Quiescent arrows gain their excited bit; confluent cells acquire a pending signal. This
+is much closer to "sparks" or stray signals than to arbitrary mutation, and it is only meaningful
+in automata that draw a clear line between structure and excitation — a line JvN29 draws sharply
+and a binary Life-like rule does not.</p>
+
+<h3><span class="n">3.5</span>Mixed noise</h3>
+<p>Mostly excitation-only, plus a lower-rate background channel of structural or full variability.
+The intent is to have it both ways: excitation keeps existing structure active, while the trickle
+of background novelty keeps introducing new material for the activity to act on.</p>
+
+<h3><span class="n">3.6</span>State-role-aware noise, as a principle</h3>
+<p>The unifying idea is that <em>the right noise model depends on the role of states in the
+automaton.</em> For multi-state construction/excitable automata like JvN29, a restricted
+activation noise is natural and meaningful. For a binary Life-like automaton there is no genuine
+excitation-only analogue at all, and the closest equivalents are birth-only, death-only, or flip
+noise. This is exactly why a comparative study (§<a href="#s12">12</a>) must adapt its noise model
+per substrate rather than applying one recipe everywhere.</p>
+
+<div class="part">Part One · JvN29 case study</div>
+
+<!-- ============================== 5. WHY JVN29 ============================== -->
+<h2 id="s5"><span class="n">4</span>Why JvN29, and a validated engine</h2>
+<p>JvN29 is the natural first substrate: it is historically tied to the origin of self-replicating
+automata, it is explicitly construction-capable, and it is far closer to von Neumann's
+self-reproduction tradition than any generic Life-like rule. It is a 2D automaton on the
+von Neumann neighborhood whose 29 states are partitioned by <em>role</em> — a single ground
+(quiescent background) state; eight transient sensitized/construction states; sixteen transmission
+states carrying signal in four directions, in ordinary and special flavors, each quiescent or
+excited; and four confluent states that act as signal fan-out/merge junctions. Signal is a moving
+excitation along static wire; construction proceeds only under specific, exactly-timed pulse
+sequences arriving at a wire tip — the source of both the rule's universality and its inertness.</p>
+
+<p><b>Correctness.</b> Reading anything into the dynamics requires an exact rule, so the engine is
+a faithful port of Golly's <code>jvnalgo</code> and is treated as subordinate to it — <b>Golly is
+the oracle.</b> The transition is implemented three ways (a scalar reference, a vectorized form
+cross-checked over the entire 29<sup>5</sup> input domain, and a compiled lookup-table gather
+~9–10&times; faster) and all three are verified bit-for-bit against <code>bgolly -a JvN</code> on
+the canonical self-replicator at generations 100, 1,000, 10,000, and 50,000. Runs use a fixed-size
+<em>bounded</em> arena with a permanent dead border, so a soup cannot expand indefinitely and the
+tick rate stays constant. Every run is recorded as a reproducible folder (config, pinned seed,
+frame snapshots, per-1,000-tick metrics, and animations).</p>
+
+<h3 id="s6"><span class="n">4.1</span>Reading the state roles for noise</h3>
+<p>The experimental decision that organizes Part One is to <em>not</em> treat all 29 states as
+equivalent when applying noise. For the purpose of perturbation we distinguish three tiers:
+<em>finished quiescent structure</em> (arrows, confluent cells — the "wiring"),
+<em>active states</em> (excited arrows and confluents — the "signal"), and
+<em>transitional sensitized states</em> (the short-lived construction memory). Full mutation
+ignores this partition; excitation-only respects it, touching only the activity tier. The four
+experiments below are, in effect, a sweep over how much of this role structure the noise is
+allowed to see.</p>
+
+<!-- ============================== 6. OBSERVABLES ============================== -->
+<h3 id="s-obs"><span class="n">4.2</span>Observables</h3>
+<p>We avoid hand-labelling patterns and instead track two cheap, global, label-free signals,
+sampled every 1,000 ticks, in the compression-as-complexity tradition:<sup class="ref"><a href="#r4">[4]</a></sup></p>
+<ul>
+  <li><b>Brotli compression ratio</b> of the raw grid — a fullness / disorder proxy for how far
+  the field has departed from empty ground. We read it as necessary but not sufficient for
+  "interesting": a perfectly regular field also compresses, so a low ratio can mean order
+  <em>or</em> emptiness, and we lean on composition and direct inspection for structural claims.</li>
+  <li><b>29-state composition</b> over time — the fraction of cells in each state, grouped by
+  role. A static distribution is noise-bound; a distribution that shifts toward
+  special-transmission and confluent states means the rule is assembling the <em>ingredients</em>
+  of engineered structure.</li>
+</ul>
+
+<p>The campaign is a single manifest of ten runs, executed headless with pinned seeds, sharing a
+200&times;200 bounded grid, a 90%-ground initial soup, and a 200,000-tick horizon — a deliberately
+short <em>shakedown</em> length chosen for fast iteration (a 10&times; campaign is under way; see
+§<a href="#s12">12</a>). The runs sweep the four noise conditions of §<a href="#s4">3</a>.</p>
+
+<table>
+  <thead><tr><th>Condition</th><th>Runs</th><th>Mutation &mu;</th><th>Excitation &epsilon;</th><th class="num">Final pop.</th><th class="num">Brotli (end)</th></tr></thead>
+  <tbody>
+    <tr><td>none (control)</td><td>baseline</td><td>—</td><td>—</td><td class="num">5,100</td><td class="num">0.17</td></tr>
+    <tr><td>full mutation</td><td>4 runs</td><td>10<sup>&minus;6</sup>&ndash;10<sup>&minus;3</sup></td><td>—</td><td class="num">12.7k&ndash;34.8k</td><td class="num">0.29&ndash;0.46</td></tr>
+    <tr><td>excitation-only</td><td>3 runs</td><td>—</td><td>10<sup>&minus;5</sup>&ndash;10<sup>&minus;3</sup></td><td class="num">15.7k&ndash;26.0k</td><td class="num">0.13&ndash;0.17</td></tr>
+    <tr><td>mixed</td><td>2 runs</td><td>10<sup>&minus;6</sup>&ndash;10<sup>&minus;5</sup></td><td>10<sup>&minus;4</sup></td><td class="num">33.4k&ndash;37.9k</td><td class="num">0.21&ndash;0.37</td></tr>
+  </tbody>
+  <caption><b>Table 1.</b> The ten-run shakedown campaign, grouped by noise condition. Full
+  per-run values are plotted in Figure&nbsp;5.</caption>
+</table>
+
+<!-- ============================== EXPERIMENTS ============================== -->
+<h2 id="exps"><span class="n">5</span>Experiments and results</h2>
+
+<div class="exp">
+  <h3><span class="n">Exp. 1</span>Random seed, no ongoing noise</h3>
+  <span class="lab">Setup</span>
+  <div class="row">Randomly initialize the grid; evolve deterministically under the exact rule;
+  no perturbation after t = 0.</div>
+  <span class="lab">Result</span>
+  <div class="row">Activity dies back almost immediately: annihilation dominates, the population
+  falls to ~5,100 scattered static cells, and the Brotli ratio sits pinned at its floor
+  (Fig.&nbsp;3, top-left; Fig.&nbsp;5A, gray). Nothing continues to explore new configurations.</div>
+  <span class="lab">Interpretation</span>
+  <div class="row">Random seeding alone is insufficient — by default JvN29 is <em>not</em> a program
+  soup. It has no ongoing mixing or mutation, so it freezes. This is the control every
+  perturbation is read against, and it confirms that any subsequent activity is noise-driven.</div>
+</div>
+
+<div class="exp">
+  <h3><span class="n">Exp. 2</span>Full random mutation</h3>
+  <span class="lab">Setup</span>
+  <div class="row">Sparse random background; at each step each cell mutates to a random legal state
+  with probability &mu;, swept 10<sup>&minus;6</sup>&rarr;10<sup>&minus;3</sup>.</div>
+  <span class="lab">Result</span>
+  <div class="row">Freezing is prevented and structure appears: the field fills, and — crucially —
+  the <em>rarer</em> role states show up, with special-transmission and confluent cells reaching a
+  combined ~10–15% (Fig.&nbsp;5B), states the rule alone never generates from a soup. Small local
+  motifs and short-lived loops form. Compressibility climbs to a saturated ~0.45 by
+  &mu;&nbsp;=&nbsp;10<sup>&minus;5</sup>; higher rates add little, and the lowest rate is still
+  slowly climbing at t = 200k (Fig.&nbsp;5A).</div>
+  <span class="lab">Interpretation</span>
+  <div class="row">Full mutation supplies material in every state and direction at once, so it both
+  builds and erases structure continuously. It behaves more like constant damage-plus-repair than
+  like productive, cumulative exploration — active and structured, but with complexity that
+  plateaus rather than compounds.</div>
+</div>
+
+<div class="exp">
+  <h3><span class="n">Exp. 3</span>Excitation-only noise</h3>
+  <span class="lab">Motivation</span>
+  <div class="row">Since JvN29 construction is driven by excited states, inject noise as
+  <em>activation</em> of existing structure rather than as arbitrary mutation — a more rule-aware
+  perturbation.</div>
+  <span class="lab">Setup</span>
+  <div class="row">Existing quiescent arrows, special arrows, and confluents can spontaneously
+  become excited; no new material is created (&epsilon; swept
+  10<sup>&minus;5</sup>&rarr;10<sup>&minus;3</sup>).</div>
+  <span class="lab">Result</span>
+  <div class="row">A visually distinct regime: horizontal streams of transmission signal sweeping
+  across the arena (Fig.&nbsp;3, bottom-left), with population roughly tripling over baseline. But
+  the composition is almost entirely <em>ordinary transmission</em> (Fig.&nbsp;5B, blue) —
+  special and confluent fractions stay near baseline. Notably the Brotli ratio can fall
+  <em>below</em> baseline (exc&nbsp;1e-4 &asymp; 0.13): directional streaming is highly regular and
+  <em>compressible</em>, a clean reminder that low ratio &ne; interesting structure. One minor,
+  purely rule-driven artifact: the arrows that appear are overwhelmingly East-pointing (the
+  East-facing transmission state is the shortest construction codeword, so random activation lands
+  there most often) — a byproduct of the decoding rule, not of the dynamics.</div>
+  <span class="lab">Interpretation</span>
+  <div class="row">Excitation buys <em>motion</em> without <em>material</em>: it activates whatever
+  wiring exists but does not grow the structural states, so it does not obviously drive
+  cumulative complexity on its own.</div>
+</div>
+
+<div class="exp">
+  <h3><span class="n">Exp. 4</span>Excitation plus background variability (mixed)</h3>
+  <span class="lab">Setup</span>
+  <div class="row">Primary channel excitation-only; secondary low-rate channel of background
+  mutation/variability (&epsilon;&nbsp;=&nbsp;10<sup>&minus;4</sup>, &mu;&nbsp;=&nbsp;
+  10<sup>&minus;6</sup>–10<sup>&minus;5</sup>).</div>
+  <span class="lab">Result</span>
+  <div class="row">The most organized field observed: <code>mix-hi</code> reaches the highest
+  population (37,930), the lowest ground fraction (~7%), and the largest confluent fraction of any
+  run, with clearly visible confluent-junction filaments that <em>persist and recur</em> for the
+  length of the run (Figs.&nbsp;1,&nbsp;2,&nbsp;6). Excitation keeps signal flowing through the
+  wiring that the background mutation lays down; the evolution is gradual and sustained, not a
+  transient (Fig.&nbsp;2).</div>
+  <span class="lab">Interpretation</span>
+  <div class="row">Mixed noise is the most promising JvN29 condition so far: material and activity
+  together produce durable spatial structure. Yet complexity still plateaus — the filaments
+  persist but do not visibly seed further structure. We see rich sustained dynamics, but no sign
+  of an autocatalytic cycle that would make structure beget more structure.</div>
+</div>
+
+<div class="callout">
+  <div class="k">What the noise buys</div>
+  Across conditions, undirected noise reliably lifts a frozen JvN29 soup into sustained, visibly
+  organized activity, and the <em>kind</em> of noise selects the product: excitation buys motion
+  (ordinary transmission), mutation buys material (special-transmission and confluent junctions),
+  and the two together buy durable confluent filaments. Composition — not the compression ratio
+  alone — is what separates "full and noisy" from "structured." What none of the conditions buys
+  is <em>autocatalysis</em>: no structure was observed to reliably template copies of itself.
+</div>
+
+<!-- ============================== FIGURES ============================== -->
+<figure>
+  <img src="figures/fig_evolution.png" alt="Filmstrip of the richest run over time">
+  <figcaption><b>Figure 2.</b> Time evolution of <code>mix-hi</code>, t = 0 &rarr; 200k
+  (left&rarr;right). A 90%-ground soup floods with transmission signal (t=20k–40k), then, as
+  background mutation seeds special-transmission and confluent cells, coherent filamentary
+  junctions nucleate and <em>persist</em> (t=80k onward). Structure appears gradually and is
+  sustained, not transient.</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig_final_grid.png" alt="Final states of all ten runs">
+  <figcaption><b>Figure 3.</b> Final configurations of all ten runs at t = 200k (colors as in
+  Fig.&nbsp;1). Baseline and low-rate runs stay sparse; excitation (bottom-left) produces regular
+  directional streaming; full mutation (top) fills the field and adds structural
+  (magenta/cyan) states; the mixed runs (bottom-right) combine density with confluent filaments.
+  The visual gradient mirrors the composition data of Figure&nbsp;5B.</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig_parallel.gif" alt="All ten runs animated in parallel">
+  <figcaption><b>Figure 4.</b> <span class="gifbadge">animated</span> All ten runs playing in
+  lockstep, t = 0 &rarr; 200k (snapshots every 10k ticks). Watching them together makes the
+  divergence legible: baseline dies back, excitation runs ripple with directional signal, and the
+  mutation/mixed runs progressively fill and organize. <em>(Static first frame in the PDF; see the
+  HTML for motion.)</em></figcaption>
+</figure>
+
+<figure class="plain">
+  <img src="figures/fig_metrics.png" alt="Compression trajectories and final composition">
+  <figcaption><b>Figure 5.</b> Quantitative summary. <b>(A)</b> Brotli ratio over time.
+  Full mutation saturates high and fast; mixed (teal) climbs steadily; excitation stays low —
+  where low means <em>regular</em>, not structured. <b>(B)</b> Final state-group composition:
+  mutation and mixed runs are the only ones to grow appreciable special-transmission (magenta)
+  and confluent (cyan) fractions; <code>mix-hi</code> has the least ground. Colors match the
+  simulator's semantic palette.</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig_closeups.gif" alt="Native-resolution closeups of all ten runs">
+  <figcaption><b>Figure 6.</b> <span class="gifbadge">animated</span> Native-resolution close-ups
+  of the final ticks of each run, in parallel. At single-cell scale the differences in
+  <em>kind</em> are clearest: static specks (baseline), streaming arrows (excitation), and
+  churning confluent junctions (mutation/mixed). <em>(Static first frame in the PDF.)</em></figcaption>
+</figure>
+
+<!-- ============================== DISCUSSION ============================== -->
+<h2 id="s11"><span class="n">6</span>Discussion: why autocatalysis is hard here</h2>
+
+<p>The honest summary of Part One is two-sided, and both sides matter. On one side, noise does
+real work: an engineered, normally-inert substrate is pushed into sustained, reproducible,
+visibly organized dynamical regimes, up to persistent confluent-junction filaments that live for
+the entire run. These are not trivial — they are exactly the kind of spatial structure the
+operational question asked for. On the other side, across every condition we tried, we saw no
+autocatalysis and no self-replication: no structure that reliably makes copies of itself.</p>
+
+<p>We read the negative result as informative rather than disappointing, and the contrast with BFF
+is what makes it so. In a program soup, the copy operation is a <em>short</em> object — copying is
+a primitive, programs are small and individuated, and an autocatalytic cycle is a handful of
+chance instructions away. In JvN29 the copy operation is a <em>long, precisely-timed spatial
+construction</em>: to reproduce even a modest structure, a constructing arm must receive an exact
+multi-pulse code, in order, without corruption, and lay down each cell in the right place. The
+description length of "a thing that copies itself" is enormous, and undirected noise — which
+perturbs cells independently and without coordination — is astronomically unlikely to supply a
+coherent construction code. Noise can fill the field and animate it; it cannot easily author a
+program.</p>
+
+<div class="callout">
+  <div class="k">Proposed reading</div>
+  What gates spontaneous autocatalysis is not whether a substrate can compute, but how
+  <em>cheap and short</em> its copy operation is. BFF makes copying a low-description-length,
+  high-probability event, so autocatalysis is easy to find. JvN29 makes copying a
+  high-description-length, precisely-coordinated spatial construction, so autocatalysis is hard to
+  find — even though JvN29 is, in principle, the more powerful constructor. Constructive
+  <em>capability</em> and evolutionary <em>findability</em> are different, perhaps even opposed,
+  properties.
+</div>
+
+<p>Three caveats bound these claims. <em>First</em>, the Brotli ratio is a fullness/disorder
+proxy, not a structure detector, and the excitation runs show it can fall with increasing
+regularity — so we treat compression as a screen and rest structural claims on composition and
+direct inspection. <em>Second</em>, this is <em>noise-sustained</em> structure: remove the noise
+and the field relaxes toward ground. <em>Third</em>, 200k ticks is a shakedown horizon and the
+slow-climbing low-rate runs are not obviously converged, so absolute values are provisional.
+None of these caveats change the qualitative gap between "sustained structure" (observed) and
+"autocatalysis" (not observed).</p>
+
+<!-- ============================== CONCLUSIONS ============================== -->
+<h2><span class="n">7</span>Preliminary conclusions</h2>
+<p>On this first campaign: (1) an engineered, non-self-organizing cellular automaton responds to
+undirected noise in a structured, reproducible, and measurable way, and the character of the
+activity is set by the <em>role</em> the noise is allowed to touch — excitation yields motion,
+mutation yields material, mixed yields durable filaments. (2) Cheap label-free observables
+(compression + composition) suffice to separate these regimes, with composition doing the
+discriminating work. (3) Nonetheless no autocatalysis emerged, and we argue this reflects the high
+description length of self-copying in JvN29 — the same property, seen from the other side, that
+makes autocatalysis easy to find in bounded program soups. The upshot is a testable design
+principle for where to look next: <em>spontaneous spatial autocatalysis should be most findable in
+substrates whose copy operation has the lowest description length.</em></p>
+
+<!-- ============================== FUTURE WORK ============================== -->
+<h2 id="s12"><span class="n">8</span>Future work</h2>
+<ul>
+  <li><b>Longer horizons.</b> A 2,000,000-tick campaign (10&times; this one) is under way, to test
+  whether the slow-climbing low-rate runs converge and whether confluent structure keeps
+  accumulating or saturates.</li>
+  <li><b>Comparative screen across 2D automata — the main direction.</b> Apply the same
+  noise-response instrument to substrates spanning the engineered-to-self-organizing spectrum:
+  Codd's and Langton's simplified constructors (engineered, like JvN29); Life-like rules and
+  Lenia<sup class="ref"><a href="#r3">[3]</a></sup> (self-organizing); and, as the bridge back to
+  the motivation, a spatialized program soup. The prediction from §<a href="#s11">6</a> is direct:
+  autocatalysis should become findable as the substrate's copy operation gets shorter — and the
+  screen is designed to falsify that.</li>
+  <li><b>State-role-aware noise per substrate.</b> As argued in §<a href="#s4">3.6</a>, each
+  automaton needs its own noise model (excitation-only has no analogue in a binary rule); part of
+  the work is defining the right perturbation for each.</li>
+  <li><b>Better structure metrics.</b> Compression is blunt; motif/junction detection,
+  spatial-correlation length, and an explicit replicator/period search would measure
+  <em>structure</em> and <em>self-templating</em> rather than mere fullness.</li>
+  <li><b>Directed injection toward assisted construction.</b> Coupling a pulse-train injector with
+  noise to test whether partial construction codes can be <em>completed</em> by chance — probing
+  how much scaffolding it takes to bring the copy operation within reach of noise.</li>
+</ul>
+
+<!-- ============================== REFERENCES ============================== -->
+<h2><span class="n"></span>References</h2>
+<div class="refs">
+<ol>
+  <li id="r1">J. von Neumann, <i>Theory of Self-Reproducing Automata</i> (A. W. Burks, ed.),
+  University of Illinois Press, 1966.</li>
+  <li id="r2">A. Trevorrow, T. Rokicki, <i>et al.</i>, "Golly: an open-source cellular-automata
+  simulator" (<code>jvnalgo</code> JvN29 implementation), golly.sourceforge.io. Reference oracle
+  for this work.</li>
+  <li id="r3">B. W.-C. Chan, "Lenia: Biology of Artificial Life," <i>Complex Systems</i>, 2019.</li>
+  <li id="r4">B. Agüera y Arcas <i>et al.</i>, "Computational Life: How Well-Formed,
+  Self-Replicating Programs Emerge from Simple Interaction" (the BFF primordial soup), 2024.</li>
+  <li id="r5">C. G. Langton, "Self-reproduction in cellular automata," <i>Physica D</i>, 1984.</li>
+  <li id="r6">E. F. Codd, <i>Cellular Automata</i>, Academic Press, 1968.</li>
+</ol>
+</div>
+
+<p class="status">Preliminary working draft — figures and structure for alignment.
+All runs reproducible from the recorded run folders and campaign manifest
+(<code>experiments/jvn29-phase1.yaml</code>). References are indicative placeholders.</p>
+
+</article>
+<script>
+  document.getElementById('date').textContent =
+    new Date().toLocaleDateString('en-US',{year:'numeric',month:'long'});
+</script>
+</body>
+</html>

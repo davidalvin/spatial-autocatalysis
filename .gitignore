@@ -15,3 +15,6 @@ scratch_*.out
 
 # personal working configs at repo root (examples/ stays tracked)
 /*.yaml
+
+# paper figures are tracked despite the global *.png ignore above
+!paper/figures/*.png
