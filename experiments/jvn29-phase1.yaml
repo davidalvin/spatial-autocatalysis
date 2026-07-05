@@ -1,64 +1,93 @@
-# JvN29 phase-1 campaign for the paper "From Program Soups to Spatial Automata".
-# Run with:  jvnlab batch experiments/jvn29-phase1.yaml
-# Resumable: complete experiments are skipped; pending/failed/crashed are retried.
-#
-# Conditions (paper sections 7-10):
-#   e01        baseline           random seed, no ongoing noise    (does it freeze?)
-#   e02-e05    full mutation      all-29-state mutation rate sweep (Fig 4)
-#   e06-e08    excitation-only    "electron" noise rate sweep      (east-arrow bias?)
-#   e09-e10    mixed              excitation + low-rate full mutation background
-
 defaults:
-  max_ticks: 2000000
+  max_ticks: 200000
   width: 200
   height: 200
   null_probability: 0.9
   metrics_every: 1000
-  snapshot_every: 100000
+  snapshot_every: 10000
   closeup_frames: 200
   closeup_gif_ms: 50
   gif_ms: 250
   runs_dir: runs
-
 experiments:
 - name: e01-baseline
   seed: 101
-  status: pending
+  status: complete
+  run_dir: runs/20260705-095156-e01-baseline
+  wall_seconds: 14.4
+  ticks: 200000
+  final_population: 5100
 - name: e02-mut-1e-6
   seed: 102
-  mutation_rate: 1.0e-6
-  status: pending
+  mutation_rate: 1.0e-06
+  status: complete
+  run_dir: runs/20260705-095156-e02-mut-1e-6
+  wall_seconds: 122.9
+  ticks: 200000
+  final_population: 12695
 - name: e03-mut-1e-5
   seed: 103
-  mutation_rate: 1.0e-5
-  status: pending
+  mutation_rate: 1.0e-05
+  status: complete
+  run_dir: runs/20260705-095156-e03-mut-1e-5
+  wall_seconds: 155.7
+  ticks: 200000
+  final_population: 33541
 - name: e04-mut-1e-4
   seed: 104
-  mutation_rate: 1.0e-4
-  status: pending
+  mutation_rate: 0.0001
+  status: complete
+  run_dir: runs/20260705-095156-e04-mut-1e-4
+  wall_seconds: 162.9
+  ticks: 200000
+  final_population: 34661
 - name: e05-mut-1e-3
   seed: 105
-  mutation_rate: 1.0e-3
-  status: pending
+  mutation_rate: 0.001
+  status: complete
+  run_dir: runs/20260705-095156-e05-mut-1e-3
+  wall_seconds: 167.2
+  ticks: 200000
+  final_population: 34799
 - name: e06-exc-1e-5
   seed: 106
-  excitation_rate: 1.0e-5
-  status: pending
+  excitation_rate: 1.0e-05
+  status: complete
+  run_dir: runs/20260705-095210-e06-exc-1e-5
+  wall_seconds: 140.9
+  ticks: 200000
+  final_population: 15744
 - name: e07-exc-1e-4
   seed: 107
-  excitation_rate: 1.0e-4
-  status: pending
+  excitation_rate: 0.0001
+  status: complete
+  run_dir: runs/20260705-095358-e07-exc-1e-4
+  wall_seconds: 150.9
+  ticks: 200000
+  final_population: 26015
 - name: e08-exc-1e-3
   seed: 108
-  excitation_rate: 1.0e-3
-  status: pending
+  excitation_rate: 0.001
+  status: complete
+  run_dir: runs/20260705-095431-e08-exc-1e-3
+  wall_seconds: 149.6
+  ticks: 200000
+  final_population: 24898
 - name: e09-mix-lo
   seed: 109
-  mutation_rate: 1.0e-6
-  excitation_rate: 1.0e-4
-  status: pending
+  mutation_rate: 1.0e-06
+  excitation_rate: 0.0001
+  status: complete
+  run_dir: runs/20260705-095431-e09-mix-lo
+  wall_seconds: 234.5
+  ticks: 200000
+  final_population: 33381
 - name: e10-mix-hi
   seed: 110
-  mutation_rate: 1.0e-5
-  excitation_rate: 1.0e-4
-  status: pending
+  mutation_rate: 1.0e-05
+  excitation_rate: 0.0001
+  status: complete
+  run_dir: runs/20260705-095438-e10-mix-hi
+  wall_seconds: 243.8
+  ticks: 200000
+  final_population: 37930
