@@ -16,8 +16,9 @@ scratch_*.out
 # personal working configs at repo root (examples/ stays tracked)
 /*.yaml
 
-# paper figures are tracked despite the global *.png ignore above
-!paper/figures/*.png
+# working paper (drafts, scripts, full write-up) stays local only;
+# figures are published separately via the top-level figures/ dir
+paper/
 
-# PDF isn't ready to publish yet (HTML/standalone HTML still are)
-paper/paper.pdf
+# top-level figures dir is tracked despite the global *.png ignore above
+!/figures/*.png
