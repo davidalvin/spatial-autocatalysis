@@ -14,7 +14,7 @@ import os
 
 import numpy as np
 
-from .states import NAMES, N_STATES
+from .states import EXCITE_MAP, NAMES, N_STATES
 
 _BUNDLED_PATTERN = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
@@ -147,7 +147,36 @@ def load(path: str) -> dict:
             raise ValueError("mutation.rate must be between 0 and 1")
         kwargs["mutation_rate"] = rate
         parsed = _parse_state_set(mut.get("states"))
-        kwargs["mutation_pool"] = None if parsed is None else parsed[0]
+        if parsed is None:
+            kwargs["mutation_pool"] = None  # all 29 states
+            kwargs["mutation_weights"] = None
+        else:
+            states, ws = parsed
+            kwargs["mutation_pool"] = states
+            uniform = all(w == ws[0] for w in ws)
+            kwargs["mutation_weights"] = None if uniform else ws
+
+    exc = raw.get("excitation", {}) or {}
+    rate = float(exc.get("rate", 0.0))
+    if rate > 0:
+        if not (0.0 <= rate <= 1.0):
+            raise ValueError("excitation.rate must be between 0 and 1")
+        kwargs["excite_rate"] = rate
+        parsed = _parse_state_set(exc.get("states"))
+        if parsed is None:
+            kwargs["excite_pool"] = None  # all excitable states
+            kwargs["excite_weights"] = None
+        else:
+            states, ws = parsed
+            bad = [s for s in states if s not in EXCITE_MAP]
+            if bad:
+                raise ValueError(
+                    f"excitation.states {bad} are not excitable; valid states are "
+                    f"{sorted(EXCITE_MAP)} (quiescent arrows and confluents)"
+                )
+            kwargs["excite_pool"] = states
+            # weights scale each state's rate (true == 1.0); omit when all default
+            kwargs["excite_weights"] = None if all(w == 1.0 for w in ws) else ws
 
     met = raw.get("metrics", {}) or {}
     if met.get("enabled", False):
@@ -203,9 +232,34 @@ def template() -> str:
         "  # per-cell per-tick probability, so 0.001 ~= a given cell mutates once every",
         "  # ~1000 ticks. 0 disables it. Applied within the active region each tick.",
         "  rate: 0.0",
-        "  # states: optional pool a mutated cell may become (default: all 29 states).",
-        "  #   e.g. [0, 9, 10, 11, 12] to only ever mutate to ground or ordinary wires.",
-        "  states: null",
+        "  # states a mutated cell may become: same format as injection.states — set true",
+        "  # to allow a state (equal probability among the allowed), or a number to weight",
+        "  # it. All false (or 'states: null') = draw from all 29 states.",
+        "  states:",
+    ]
+    for s in range(N_STATES):
+        # default: allow every state (matches the all-29 fallback). Keys must be
+        # left-aligned (consistent indentation) or YAML rejects the mapping.
+        entry = f"{s}: true"
+        lines.append(f"    {entry:<12}# {NAMES.get(s, '?')}")
+    lines += [
+        "",
+        "excitation:",
+        "  # 'Electron' noise: excitable cells spontaneously fire in place at this",
+        "  # per-cell per-tick rate. Arrows keep their direction; confluents get the",
+        "  # pending-excitation bit, as if a pulse had just arrived. Unlike mutation,",
+        "  # this never rewrites structure -- it only excites what is already there.",
+        "  rate: 0.0",
+        "  # which excitable states may fire: true/false, or a number to scale that",
+        "  # state's rate relative to 'rate'. null = all excitable states.",
+        "  states:",
+    ]
+    for s in sorted(EXCITE_MAP):
+        entry = f"{s}: true"
+        lines.append(
+            f"    {entry:<12}# {NAMES.get(s, '?')} -> {NAMES.get(EXCITE_MAP[s], '?')}"
+        )
+    lines += [
         "",
         "metrics:",
         "  # Open a second window with live line charts: brotli compression ratio (order",

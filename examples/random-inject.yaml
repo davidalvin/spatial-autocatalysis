@@ -63,9 +63,59 @@ mutation:
   # per-cell per-tick probability, so 0.001 ~= a given cell mutates once every
   # ~1000 ticks. 0 disables it. Applied within the active region each tick.
   rate: 0.001
-  # states: optional pool a mutated cell may become (default: all 29 states).
-  #   e.g. [0, 9, 10, 11, 12] to only ever mutate to ground or ordinary wires.
-  states: null
+  # states a mutated cell may become: same format as injection.states — set true
+  # to allow a state (equal probability among the allowed), or a number to weight
+  # it. All false (or 'states: null') = draw from all 29 states.
+  states:
+    0: false    # ground
+    1: false    # construct-1
+    2: false    # construct-2
+    3: false    # construct-3
+    4: false    # construct-4
+    5: false    # construct-5
+    6: false    # construct-6
+    7: false    # construct-7
+    8: false    # construct-8
+    9: false    # ordinary-E
+    10: false   # ordinary-N
+    11: false   # ordinary-W
+    12: false   # ordinary-S
+    13: false   # ordinary-E*
+    14: false   # ordinary-N*
+    15: false   # ordinary-W*
+    16: false   # ordinary-S*
+    17: false   # special-E
+    18: false   # special-N
+    19: false   # special-W
+    20: false   # special-S
+    21: false   # special-E*
+    22: false   # special-N*
+    23: false   # special-W*
+    24: false   # special-S*
+    25: false   # confluent
+    26: true    # confluent+ (excited confluent)
+    27: false   # confluent*
+    28: false   # confluent*+
+
+excitation:
+  # 'Electron' noise: excitable cells spontaneously fire in place at this
+  # per-cell per-tick rate. Arrows keep their direction; confluents get the
+  # pending-excitation bit, as if a pulse had just arrived. Unlike mutation,
+  # this never rewrites structure -- it only excites what is already there.
+  rate: 0.0001
+  # which excitable states may fire: true/false, or a number to scale that
+  # state's rate relative to 'rate'. null = all excitable states.
+  states:
+    9: true     # ordinary-E -> ordinary-E*
+    10: true    # ordinary-N -> ordinary-N*
+    11: true    # ordinary-W -> ordinary-W*
+    12: true    # ordinary-S -> ordinary-S*
+    17: true    # special-E -> special-E*
+    18: true    # special-N -> special-N*
+    19: true    # special-W -> special-W*
+    20: true    # special-S -> special-S*
+    25: true    # confluent -> confluent+
+    27: true    # confluent* -> confluent*+
 
 metrics:
   # Open a second window with live line charts: brotli compression ratio (order

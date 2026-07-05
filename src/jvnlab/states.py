@@ -93,6 +93,16 @@ NAMES[27] = "confluent*"
 NAMES[28] = "confluent*+"
 
 
+# Spontaneous excitation ("electron injection"): quiescent -> excited in place.
+# Transmission arrows keep their direction; confluents get the pending-excitation
+# bit set (25->26, 27->28), exactly as if a pulse had just arrived on an input.
+EXCITE_MAP: dict[int, int] = {
+    9: 13, 10: 14, 11: 15, 12: 16,        # ordinary arrows
+    17: 21, 18: 22, 19: 23, 20: 24,       # special arrows
+    25: 26, 27: 28,                       # confluents (set pending bit)
+}
+
+
 # Transmission direction per external state (matches internal DIRMASK: E=0,N=1,W=2,S=3);
 # None for non-transmission states. Ordinary/special quiescent and excited all follow the
 # E,N,W,S order within their 4-state block.

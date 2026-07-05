@@ -70,11 +70,80 @@ mutation: {rate: 0.001, states: [0, 9, 10, 11, 12]}
     kw = config.load(p)
     assert kw["mutation_rate"] == 0.001
     assert kw["mutation_pool"] == [0, 9, 10, 11, 12]
+    assert kw["mutation_weights"] is None  # equal weights collapse to uniform
+
+
+def test_mutation_state_map(tmp_path):
+    p = _write(tmp_path, """
+init: {mode: random}
+injection: {enabled: false}
+mutation:
+  rate: 0.001
+  states:
+    25: false
+    26: true
+    27: false
+""")
+    kw = config.load(p)
+    assert kw["mutation_pool"] == [26]
+    assert kw["mutation_weights"] is None
+
+
+def test_weighted_mutation(tmp_path):
+    p = _write(tmp_path, """
+init: {mode: random}
+injection: {enabled: false}
+mutation: {rate: 0.001, states: {0: 3, 26: 1}}
+""")
+    kw = config.load(p)
+    assert kw["mutation_pool"] == [0, 26]
+    assert kw["mutation_weights"] == [3.0, 1.0]
 
 
 def test_mutation_absent_by_default(tmp_path):
     p = _write(tmp_path, "init: {mode: random}\n")
     assert "mutation_rate" not in config.load(p)
+
+
+def test_excitation(tmp_path):
+    p = _write(tmp_path, """
+init: {mode: random}
+injection: {enabled: false}
+excitation:
+  rate: 0.0001
+  states: {9: true, 25: true, 27: 2}
+""")
+    kw = config.load(p)
+    assert kw["excite_rate"] == 0.0001
+    assert kw["excite_pool"] == [9, 25, 27]
+    assert kw["excite_weights"] == [1.0, 1.0, 2.0]
+
+
+def test_excitation_default_pool(tmp_path):
+    p = _write(tmp_path, """
+init: {mode: random}
+injection: {enabled: false}
+excitation: {rate: 0.001}
+""")
+    kw = config.load(p)
+    assert kw["excite_pool"] is None and kw["excite_weights"] is None
+
+
+def test_excitation_rejects_unexcitable_states(tmp_path):
+    import pytest
+
+    p = _write(tmp_path, """
+init: {mode: random}
+injection: {enabled: false}
+excitation: {rate: 0.001, states: {13: true}}
+""")
+    with pytest.raises(ValueError, match="not excitable"):
+        config.load(p)
+
+
+def test_excitation_absent_by_default(tmp_path):
+    p = _write(tmp_path, "init: {mode: random}\n")
+    assert "excite_rate" not in config.load(p)
 
 
 def test_explicit_init_weights(tmp_path):

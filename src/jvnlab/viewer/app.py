@@ -11,6 +11,7 @@ Controls:
     k            cycle injected state (inward special/ordinary, then others)
     9 / 0        injector period down / up (pulse every N ticks)
     m            toggle random mutation (shake the system up)
+    x            toggle spontaneous excitation ("electron" noise on excitable cells)
     p            cycle palette (semantic / raw)
     e            toggle event-overlay view
     l            toggle legend
@@ -31,7 +32,7 @@ import numpy as np
 
 from ..metrics import MetricsTracker
 from ..palettes import EVENT_COLORS, PALETTES
-from ..states import NAMES
+from ..states import EXCITE_MAP, NAMES
 from ..world import World, random_grid
 from . import glyphs
 from .camera import Camera
@@ -76,6 +77,10 @@ class Viewer:
         inject_weights: list[float] | None = None,
         mutation_rate: float = 0.0,
         mutation_pool: list[int] | None = None,
+        mutation_weights: list[float] | None = None,
+        excite_rate: float = 0.0,
+        excite_pool: list[int] | None = None,
+        excite_weights: list[float] | None = None,
         bounded: bool = False,
         metrics_enabled: bool = False,
         metrics_every: int = 50,
@@ -112,7 +117,22 @@ class Viewer:
         self.mutation_pool = np.array(
             mutation_pool if mutation_pool else list(range(29)), dtype=np.uint8
         )
+        self.mutation_weights = None
+        if mutation_weights is not None:
+            mw = np.asarray(mutation_weights, dtype=float)
+            self.mutation_weights = mw / mw.sum()
         self._mut_rng = np.random.default_rng()
+        # spontaneous excitation ("electron" noise): quiescent excitable cells fire in
+        # place via EXCITE_MAP. Per-state per-tick probability = rate * weight.
+        self.excite_rate = excite_rate
+        self.excite_on = excite_rate > 0
+        self.excite_pool = list(excite_pool) if excite_pool else sorted(EXCITE_MAP)
+        self.excite_weights = list(excite_weights) if excite_weights else None
+        self._excite_p = self._build_excite_p()
+        self._excite_map = np.arange(29, dtype=np.uint8)
+        for src, dst in EXCITE_MAP.items():
+            self._excite_map[src] = dst
+        self._exc_rng = np.random.default_rng()
         self.width = width
         self.height = height
         self.palette_name = "semantic"
@@ -193,15 +213,41 @@ class Viewer:
         mask = self._mut_rng.random(sub.shape) < self.mutation_rate
         k = int(mask.sum())
         if k:
-            sub[mask] = self._mut_rng.choice(self.mutation_pool, size=k)
+            sub[mask] = self._mut_rng.choice(
+                self.mutation_pool, size=k, p=self.mutation_weights
+            )
+
+    def _build_excite_p(self) -> np.ndarray:
+        """Per-state per-tick excitation probability vector (length 29): rate * weight
+        for each enabled excitable state, 0 elsewhere."""
+        p = np.zeros(29)
+        ws = self.excite_weights or [1.0] * len(self.excite_pool)
+        for s, w in zip(self.excite_pool, ws):
+            p[s] = self.excite_rate * w
+        return p
+
+    def _excite(self) -> None:
+        """Spontaneously excite excitable cells in place ("electron injection"): arrows
+        keep their direction, confluents get the pending bit. Unlike ``_mutate`` this
+        never rewrites structure -- it only fires what is already there."""
+        if not (self.excite_on and self.excite_rate > 0):
+            return
+        bb = self.world.active_bbox()
+        if bb.empty:
+            return
+        sub = self.world.grid[bb.y0 : bb.y1 + 1, bb.x0 : bb.x1 + 1]  # view
+        mask = self._exc_rng.random(sub.shape) < self._excite_p[sub]
+        if mask.any():
+            sub[mask] = self._excite_map[sub[mask]]
 
     def _advance(self, n: int) -> None:
-        """Advance n ticks: inject on period, mutate, then step; record events only on
-        the final tick (that's what the overlay displays)."""
+        """Advance n ticks: inject on period, mutate, excite, then step; record events
+        only on the final tick (that's what the overlay displays)."""
         for i in range(n):
             if self.inject_on and self.world.tick % self.inject_period == 0:
                 self._inject()
             self._mutate()
+            self._excite()
             self.world.step(record_events=(i == n - 1))
 
     # --- rendering ---
@@ -272,6 +318,8 @@ class Viewer:
             lines.append(f"inject {self.inject_edge} {what} /{self.inject_period}")
         if self.mutation_on and self.mutation_rate > 0:
             lines.append(f"mutate {self.mutation_rate:.1e}/cell/tick")
+        if self.excite_on and self.excite_rate > 0:
+            lines.append(f"excite {self.excite_rate:.1e}/cell/tick")
         pad = 6
         surfs = [self.big.render(t, True, (235, 235, 240)) for t in lines]
         bw = max(s.get_width() for s in surfs) + 2 * pad
@@ -436,6 +484,11 @@ class Viewer:
                 if self.mutation_rate <= 0:
                     self.mutation_rate = 0.001  # sensible default when toggled on live
                 self.mutation_on = not self.mutation_on
+            elif ev.key == pg.K_x:
+                if self.excite_rate <= 0:
+                    self.excite_rate = 0.001  # sensible default when toggled on live
+                    self._excite_p = self._build_excite_p()
+                self.excite_on = not self.excite_on
             elif ev.key == pg.K_l:
                 self.show_legend = not self.show_legend
             elif ev.key == pg.K_g:
@@ -501,6 +554,10 @@ def launch(
     inject_weights: list[float] | None = None,
     mutation_rate: float = 0.0,
     mutation_pool: list[int] | None = None,
+    mutation_weights: list[float] | None = None,
+    excite_rate: float = 0.0,
+    excite_pool: list[int] | None = None,
+    excite_weights: list[float] | None = None,
     bounded: bool = False,
     metrics_enabled: bool = False,
     metrics_every: int = 50,
@@ -532,7 +589,9 @@ def launch(
         world, grid, random_spec=random_spec,
         inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
         inject_pool=inject_pool, inject_weights=inject_weights,
-        mutation_rate=mutation_rate, mutation_pool=mutation_pool, bounded=bounded,
+        mutation_rate=mutation_rate, mutation_pool=mutation_pool,
+        mutation_weights=mutation_weights, excite_rate=excite_rate,
+        excite_pool=excite_pool, excite_weights=excite_weights, bounded=bounded,
         metrics_enabled=metrics_enabled, metrics_every=metrics_every,
     )
 
