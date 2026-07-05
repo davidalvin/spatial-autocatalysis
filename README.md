@@ -93,7 +93,28 @@ injection:
 mutation:
   rate: 0.001             # per-cell per-tick flip probability (~once/1000 ticks); 0 = off
   # states: [0, 9, 10, 11, 12]   # optional pool a mutated cell may become (default: all 29)
+
+metrics:
+  enabled: true           # open a 2nd window with live complexity charts
+  every: 50               # sample every N ticks
 ```
+
+### Live metrics (a second window)
+
+With `metrics.enabled`, a second window plots two signals over time (inspired by the BFF
+paper's use of compression as an order probe):
+
+- **brotli compression ratio** of the raw grid — noise is incompressible (ratio near 1),
+  structure is compressible (ratio drops). If it never moves, nothing structured is
+  emerging.
+- **frequency of all 29 states** — one line per state (coloured to match the sim). If the
+  distribution is static, the dynamics are noise-bound; a shifting distribution means
+  states are actually being created/destroyed. Ground (state 0) usually dominates, so the
+  y-axis auto-scales to the non-ground states and pins ground to the top.
+
+Use these to tune your noise/injection settings: crank mutation or injection until the
+compression ratio and state mix actually respond. (Needs `brotli`, a dependency; if a
+second OS window can't be created it falls back to an in-window overlay.)
 
 The generated template lists all 29 states with their names as comments, so you can flip
 `true`/`false` (or give a number to weight it) without looking anything up.

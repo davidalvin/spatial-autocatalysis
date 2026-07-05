@@ -148,6 +148,11 @@ def load(path: str) -> dict:
         kwargs["mutation_rate"] = rate
         parsed = _parse_state_set(mut.get("states"))
         kwargs["mutation_pool"] = None if parsed is None else parsed[0]
+
+    met = raw.get("metrics", {}) or {}
+    if met.get("enabled", False):
+        kwargs["metrics_enabled"] = True
+        kwargs["metrics_every"] = int(met.get("every", 50))
     return kwargs
 
 
@@ -201,6 +206,12 @@ def template() -> str:
         "  # states: optional pool a mutated cell may become (default: all 29 states).",
         "  #   e.g. [0, 9, 10, 11, 12] to only ever mutate to ground or ordinary wires.",
         "  states: null",
+        "",
+        "metrics:",
+        "  # Open a second window with live line charts: brotli compression ratio (order",
+        "  # probe) and the frequency of all 29 states over time. Sampled every N ticks.",
+        "  enabled: true",
+        "  every: 50",
     ]
     return "\n".join(lines) + "\n"
 

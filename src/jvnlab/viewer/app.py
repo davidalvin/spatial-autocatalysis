@@ -29,6 +29,7 @@ import os
 
 import numpy as np
 
+from ..metrics import MetricsTracker
 from ..palettes import EVENT_COLORS, PALETTES
 from ..states import NAMES
 from ..world import World, random_grid
@@ -36,6 +37,7 @@ from . import glyphs
 from .camera import Camera
 from .inspector import cell_report
 from .legend import LEGEND_ROWS
+from .metrics_window import MetricsWindow
 
 _TPF_STEPS = [1, 10, 100, 1000, 10000]
 _HUD_BG = (0, 0, 0)
@@ -75,6 +77,8 @@ class Viewer:
         mutation_rate: float = 0.0,
         mutation_pool: list[int] | None = None,
         bounded: bool = False,
+        metrics_enabled: bool = False,
+        metrics_every: int = 50,
     ):
         import pygame
 
@@ -82,6 +86,9 @@ class Viewer:
         self.world = world
         self._initial = initial_grid.copy()
         self.bounded = bounded
+        # real-time complexity metrics (brotli ratio + state frequencies) in a 2nd window
+        self.tracker = MetricsTracker(every=metrics_every) if metrics_enabled else None
+        self.metrics_window = None  # created after pygame.init() below
         # if set, `n` re-rolls a fresh soup: {"shape", "weights", "seed"}
         self.random_spec = random_spec
         # edge injector: pump a pulse train of a state into one edge every N ticks.
@@ -131,6 +138,9 @@ class Viewer:
         self.clock = pygame.time.Clock()
         if self.inject_on:
             self._recompute_inject_cells()
+        if self.tracker is not None:
+            self.metrics_window = MetricsWindow(pygame)
+            self.tracker.sample(self.world)  # seed with tick 0
 
     # --- edge injector ---
     def _recompute_inject_cells(self) -> None:
@@ -342,6 +352,10 @@ class Viewer:
         self.render_legend()
         mx, my = self.pygame.mouse.get_pos()
         self.render_inspector(mx, my)
+        if self.metrics_window is not None:
+            self.metrics_window.render(
+                self.tracker, PALETTES[self.palette_name], self.screen
+            )
         self.pygame.display.flip()
 
     # --- events ---
@@ -466,8 +480,12 @@ class Viewer:
                     break
             if self.playing:
                 self._advance(self.ticks_per_frame)
+            if self.tracker is not None:
+                self.tracker.maybe_sample(self.world)
             self.render()
             self.clock.tick(60)
+        if self.metrics_window is not None:
+            self.metrics_window.close()
         self.pygame.quit()
 
 
@@ -484,6 +502,8 @@ def launch(
     mutation_rate: float = 0.0,
     mutation_pool: list[int] | None = None,
     bounded: bool = False,
+    metrics_enabled: bool = False,
+    metrics_every: int = 50,
 ):
     """Launch the viewer.
 
@@ -513,6 +533,7 @@ def launch(
         inject_edge=inject_edge, inject_state=inject_state, inject_period=inject_period,
         inject_pool=inject_pool, inject_weights=inject_weights,
         mutation_rate=mutation_rate, mutation_pool=mutation_pool, bounded=bounded,
+        metrics_enabled=metrics_enabled, metrics_every=metrics_every,
     )
 
     if headless_frames > 0:
@@ -523,6 +544,8 @@ def launch(
             if viewer.ticks_per_frame > 1:
                 viewer.world.run(viewer.ticks_per_frame - 1)
             viewer.world.step()
+            if viewer.tracker is not None:
+                viewer.tracker.maybe_sample(viewer.world)
             viewer.render()
         if save_png:
             pygame.image.save(viewer.screen, save_png)
